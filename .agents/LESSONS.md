@@ -1,0 +1,14 @@
+# LESSONS (read before every task; keep under 80 lines; one line per item; summarize when it grows)
+
+## Decisions (why things are the way they are)
+- 2026-12-20: no n8n. External actions go through the Postgres `outbox` + `drainOutbox` worker. Metric: send success on first attempt, duplicate sends = 0.
+- 2026-12-20: zero recurring cost. Free tiers only (Supabase Free x2, Vercel Hobby, GitHub Free, Meta Cloud API, Gemini free tier, pg_cron + pg_net). Paid upgrades are decided by Omar at M4-T04 with measured numbers.
+- 2026-12-20: Cloud API (official) is the default channel. Evolution/QR is optional, requires explicit merchant consent to the number-ban risk, and waits for a free host.
+- 2026-12-20: Temporal is not adopted. Postgres + outbox covers the Core Loop; revisit only with a measured reason.
+- 2026-12-20: Instagram is out of the launch scope; hide it behind `FEATURE_INSTAGRAM=false`.
+
+## Rules learned (format: when X, do Y — source)
+- When writing Next.js code, read the local docs in `node_modules/next/dist/docs/` first — repo AGENTS.md.
+- When a task would add a paid service, stop and mark `blocked-cost` — Omar, 2026-12-20.
+- When you find a security problem, describe it only in the report to Omar, never in the repo — design doc §9.
+- When a PR's tests pass only with mocks for the database, also run the DB tests against the dev project, or mark the task blocked — design review.
