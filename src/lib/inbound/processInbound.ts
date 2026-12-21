@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { resolveChannelConnection } from '@/lib/channels/resolveTenant';
 import { isMessageSafe } from '@/lib/moderation';
+import { generateReply } from '@/lib/ai/generateReply';
 import type { InboundMessage, ProviderKind, ChannelConnection } from '@/lib/channels/types';
 
 export type ProcessInboundResult = { accepted: number; duplicates: number; dropped: number };
@@ -124,5 +125,14 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
   };
 }
 
+/** Default: run generateReply, but swallow failures (ids only in the log) so the stored inbound message is never lost. */
+export const defaultEnqueueReply: EnqueueReply = async ({ conversationId, messageId }) => {
+  try {
+    await generateReply(conversationId, messageId);
+  } catch {
+    console.error('generateReply failed', { conversationId, messageId });
+  }
+};
+
 export const processInbound: ProcessInboundFn = (provider, messages) =>
-  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply: noopEnqueueReply })(provider, messages);
+  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply: defaultEnqueueReply })(provider, messages);
