@@ -10,7 +10,7 @@ M0 0/9 · M1 0/13 · M2 0/5 · M3 0/6 · M4 0/4 · **Total 0/37**
 M0 agent tasks that need nothing from Omar: M0-T05 (repo cleanup), M0-T06 (secrets scan + .env.example), M0-T07 (Vitest + CI).
 
 ## Run lock
-RUN LOCK: none
+RUN LOCK: 2026-12-21T01:09Z
 
 ## Open PRs
 none
