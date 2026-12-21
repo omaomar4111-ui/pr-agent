@@ -2,13 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const deductCredits = vi.fn();
 const recordActiveContactInteraction = vi.fn();
-const supabaseFrom = vi.fn();
+const supabaseFrom = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/creditLedger', () => ({ deductCredits, recordActiveContactInteraction }));
 vi.mock('@/lib/supabaseClient', () => ({ supabaseAdmin: { from: supabaseFrom } }));
 
 import { POST } from '@/app/api/chat/route';
-import { resetRateLimit, DEMO_TENANT_ID, RATE_LIMIT_MAX } from '@/lib/demoRateLimit';
+import { DEMO_TENANT_ID, RATE_LIMIT_MAX } from '@/lib/demoRateLimit';
+import { devMemoryStore } from '@/lib/rateLimit';
+const resetRateLimit = () => devMemoryStore.reset();
 
 function req(body: unknown, ip = '1.1.1.1') {
   return new Request('http://localhost/api/chat', {

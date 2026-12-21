@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AGENTS } from '@/data/agents';
 import { moderateMessage } from '@/lib/aiModerator';
-import { DEMO_TENANT_ID, checkRateLimit, clientIp } from '@/lib/demoRateLimit';
+import { DEMO_TENANT_ID, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS } from '@/lib/demoRateLimit';
+import { rateLimit } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
   try {
-    if (!checkRateLimit(clientIp(req.headers))) {
-      return NextResponse.json(
-        { error: 'عدد الرسائل كتير أوي يا فندم، استنى دقيقة وجرب تاني.', demo: true },
-        { status: 429 }
-      );
-    }
+    // Demo chat: fail OPEN if the limiter store is down (availability over strictness).
+    const limited = await rateLimit(req, {
+      route: 'chat.demo',
+      max: RATE_LIMIT_MAX,
+      windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+      failMode: 'open',
+    });
+    if (limited) return limited;
 
     // Public demo chat: tenant is a fixed constant; any tenantId/customerId in the body is ignored.
     const {
