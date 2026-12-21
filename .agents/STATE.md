@@ -26,3 +26,10 @@ none yet
 
 ## Last run
 2026-12-21 03:20: merged #2, #5, #6 (all gates green: CI, Vercel, clean). Lint is now 0 errors on main. Chatwoot webhook still posts to /api/chat (demo replies now); fine until a merchant is live.
+## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
+In flight (branches pushed or in progress, PRs may be open): agent/M1-T13 (core-loop e2e gate), agent/M2-T01 (signup tenant+trial), agent/M2-T02 (RLS policies).
+For each PR: review diff vs PLAN card, wait CI+Vercel green and mergeable_state clean, apply its migration to dev project gaqfxzgxuovtozuqrnmp ONLY and verify on real DB (DO block + RAISE EXCEPTION pattern), then squash-merge via gh api. M2-T02 needs a 2-tenant isolation test on dev.
+Next after those: M1-T11 (inbox realtime, needs RLS), M2-T03, M2-T04, M2-T05, then M3, M4. M1-T10 blocked on Meta/Omar.
+Not applied on dev: 20261222_outbox_cron.sql (needs Vault secrets app_url, cron_secret from Omar).
+Omar to-dos: repo private, Meta verification, Vault secrets + Vercel envs, check docker-compose password (commit 27dddad).
+Report to Omar in Egyptian Arabic, child-simple, numbered steps.
