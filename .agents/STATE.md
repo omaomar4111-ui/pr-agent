@@ -10,11 +10,13 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 
 ## Run lock
-RUN LOCK: 2026-12-21T19:09Z
+RUN LOCK: none
 
 ## Open PRs
 #22 M2-T05 (billing panel): CI green, NOT self-merged (billing gate) - needs Omar review; admin_grant already applied on dev, call-twice test still to do.
 #26 M3-T01 error tracking (draft): migration app_errors NOT applied on dev (Supabase prompt unanswered). Merge after dev apply + check.
+#28 M3-T06 backup export (draft, tests green locally): CI/Vercel not yet checked; review + merge next run.
+#29 M3-T03 load harness (draft): 300 sent, 0 dup, 0 lost, p95 3.7s (simulated). Gemini free-tier limits still to verify. Merge next run after CI.
 #27 M3-T05 MERGED 16:20Z (squash, all gates green).
 Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inbox, rate_limit_hit. Not applied: outbox_cron, app_errors.
 
@@ -32,6 +34,7 @@ Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inb
 none yet
 
 ## Last run
+2026-12-21 21:10 Cairo: dispatched M3-T06 (#28) and M3-T03 (#29), PRs opened as drafts. M3-T04 (security scan) skipped: fixes would expose details in a public repo; do it after repo is private. #22/#26 still wait on Omar. No daily report sent this run.
 2026-12-21 03:20: merged #2, #5, #6 (all gates green: CI, Vercel, clean). Lint is now 0 errors on main. Chatwoot webhook still posts to /api/chat (demo replies now); fine until a merchant is live.
 ## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
 In flight (branches pushed or in progress, PRs may be open): agent/M1-T13 (core-loop e2e gate), agent/M2-T01 (signup tenant+trial), agent/M2-T02 (RLS policies).
