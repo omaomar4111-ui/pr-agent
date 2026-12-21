@@ -50,7 +50,7 @@ export default function MerchantOnboardingWizard() {
   const [customKnowledge, setCustomKnowledge] = useState('الاستبدال والاسترجاع متاح خلال 14 يوم بشرط وجود التيكت الأصلي. خامات القطن ميلتون تركي 100%.');
 
   // Step 4: Final Connect State
-  const [completedProfile, setCompletedProfile] = useState<any>(null);
+  const [completedProfile, setCompletedProfile] = useState<{ storeName: string; tenantId?: string; industry: string; instapayAddress: string } | null>(null);
 
   const togglePayment = (method: string) => {
     soundFX.playPop();
@@ -387,7 +387,7 @@ export default function MerchantOnboardingWizard() {
                         key={tone.id}
                         type="button"
                         onClick={() => {
-                          setAiTone(tone.id as any);
+                          setAiTone(tone.id as typeof aiTone);
                           soundFX.playPop();
                         }}
                         className={`p-4 rounded-xl border text-right transition-all flex flex-col justify-between ${

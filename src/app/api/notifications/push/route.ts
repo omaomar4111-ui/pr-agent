@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     }
 
     // 1. Fetch push subscription from database if Supabase configured
-    let subscription: any = null;
+    let subscription: import("web-push").PushSubscription | null = null;
 
     if (isSupabaseConfigured() && supabase) {
       const { data, error } = await supabase
@@ -68,8 +68,8 @@ export async function POST(req: Request) {
       delivered: !!subscription,
       notice: subscription ? 'Push sent to device' : 'Logged to notifications (simulation mode)',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Push notification error:', error);
-    return NextResponse.json({ error: error?.message || 'Failed to send push' }, { status: 500 });
+    return NextResponse.json({ error: (error as Error)?.message || 'Failed to send push' }, { status: 500 });
   }
 }

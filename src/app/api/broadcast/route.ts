@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
       scheduleInfo: 'سيتم الإرسال بمعدل ذكي (Rate-Limited) عبر الواتساب لتفادي حظر الأرقام.',
       previewSample: messageTemplate.replace('{{code}}', discountCode || 'SAVE10').replace('{{name}}', 'محمد')
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

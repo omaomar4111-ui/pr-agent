@@ -22,8 +22,8 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, tenant });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 }
 
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       message: 'تم حفظ إعدادات البراند والتوكينز سحابياً في Supabase بنجاح',
       tenant: data
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 }

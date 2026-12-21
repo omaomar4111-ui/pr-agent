@@ -9,14 +9,15 @@ export function withTenant(handler: Handler, requiredRoles?: TenantContext['role
       const ctx = await getTenantContext();
       if (requiredRoles) requireRole(ctx, ...requiredRoles);
       return await handler(req, ctx);
-    } catch (err: any) {
-      if (err.message === 'UNAUTHENTICATED') {
+    } catch (err: unknown) {
+      const e = err as Error;
+      if (e.message === 'UNAUTHENTICATED') {
         return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
       }
-      if (err.message === 'NO_TENANT') {
+      if (e.message === 'NO_TENANT') {
         return NextResponse.json({ error: 'no_tenant', redirect: '/onboarding' }, { status: 403 });
       }
-      if (err.message?.startsWith('FORBIDDEN')) {
+      if (e.message?.startsWith('FORBIDDEN')) {
         return NextResponse.json({ error: 'forbidden' }, { status: 403 });
       }
       console.error('withTenant error:', err);

@@ -85,7 +85,14 @@ export async function POST(req: NextRequest) {
   }
 }
 
-async function handleWhatsAppMessage(message: any) {
+interface WhatsAppMessage {
+  from: string;
+  id: string;
+  type?: string;
+  text?: { body?: string };
+}
+
+async function handleWhatsAppMessage(message: WhatsAppMessage) {
   const from = message.from;
   const messageId = message.id;
   const text = message.text?.body || "";
@@ -182,7 +189,7 @@ async function sendWhatsApp(to: string, body: string, replyTo?: string) {
   const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   if (!token || !phoneId) return;
 
-  const payload: any = {
+  const payload: Record<string, unknown> = {
     messaging_product: "whatsapp",
     to,
     type: "text",

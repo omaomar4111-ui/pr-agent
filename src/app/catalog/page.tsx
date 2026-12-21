@@ -57,7 +57,15 @@ export default function CatalogTrainingPage() {
   };
 
   useEffect(() => {
-    loadProducts();
+    fetch('/api/products')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.products) {
+          setProducts(data.products);
+        }
+      })
+      .catch((e) => console.error(e))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleAddProduct = async (e: React.FormEvent) => {

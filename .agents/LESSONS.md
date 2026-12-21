@@ -7,6 +7,7 @@
 - 2026-12-20: Temporal is not adopted. Postgres + outbox covers the Core Loop; revisit only with a measured reason.
 - 2026-12-20: Instagram is out of the launch scope; hide it behind `FEATURE_INSTAGRAM=false`.
 - 2026-12-21: Omar delegated pushing, opening PRs and merging to the coordinator. Merge only approved-plan tasks with reviewed diff, Vercel preview success, clean mergeable state, typecheck and tests green; never prod migrations; once a real merchant is live, merges changing live behavior need Omar first.
+- 2026-12-21: fleet runs every 3h (not daily) so work never stops; idle runs exit silently; one daily report plus immediate messages on decisions/blockers/merges. Memory is in-repo files only (STATE, LESSONS, CONTEXT, .agents/agents/*), never chat history. No third-party memory/token tools without measured justification and Omar's approval.
 
 ## Rules learned (format: when X, do Y — source)
 - When writing Next.js code, read the local docs in `node_modules/next/dist/docs/` first — repo AGENTS.md.
@@ -15,3 +16,8 @@
 - When a PR's tests pass only with mocks for the database, also run the DB tests against the dev project, or mark the task blocked — design review.
 - When `npm ci` hangs in the sandbox, use `--replace-registry-host=always` (lockfile has npmmirror entries); `next build` fails there on Google Fonts, rely on the Vercel preview — run 1.
 - `.env.example` is gitignored: add `!.env.example` to .gitignore — run 1.
+- 2026-12-21 Decision: vitest accepted as the test runner (plan M0-T07; measured: CI red on any lint/typecheck/test/build break). @types/node bumped to ^22 for its peer dep.
+- When a PR is based on old main and CI is red from already-fixed code, rebase and force-with-lease the agent branch before judging it — run 2.
+- When a task is marked done, re-run its AC command on main (M0-T10 left 20 lint errors) — run 2.
+- Chatwoot webhook still calls /api/chat; replace with processInbound in M1-T04 — run 2.
+- Reports to Omar: always Egyptian colloquial Arabic, explained like to a small child (short simple sentences, no jargon, numbered next steps) — Omar, 2026-12-21.

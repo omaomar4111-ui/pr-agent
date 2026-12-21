@@ -1,44 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabaseClient';
 import { AGENTS } from '@/data/agents';
 import { moderateMessage } from '@/lib/aiModerator';
-import { deductCredits, recordActiveContactInteraction } from '@/lib/creditLedger';
+import { DEMO_TENANT_ID, checkRateLimit, clientIp } from '@/lib/demoRateLimit';
 
 export async function POST(req: NextRequest) {
   try {
-    const { 
-      message, 
-      history, 
-      brief, 
-      agentId: requestedAgentId, 
-      conversationId,
+    if (!checkRateLimit(clientIp(req.headers))) {
+      return NextResponse.json(
+        { error: 'عدد الرسائل كتير أوي يا فندم، استنى دقيقة وجرب تاني.', demo: true },
+        { status: 429 }
+      );
+    }
+
+    // Public demo chat: tenant is a fixed constant; any tenantId/customerId in the body is ignored.
+    const {
+      message,
+      agentId: requestedAgentId,
       modelPreference,
-      tenantId = 'TENANT-DEFAULT',
-      customerId = 'CUSTOMER-ANON'
     } = await req.json();
 
-    if (!message) {
+    if (!message || typeof message !== 'string') {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
-
-    // Phase 1: SaaS Foundation — Active Contacts Metering & AI Credit Check
-    const creditCheck = await deductCredits(
-      tenantId,
-      1, // 1 Credit per AI reply
-      'ai_reply',
-      `chat-${tenantId}-${conversationId || 'conv'}-${Date.now()}`
-    );
-
-    if (!creditCheck.success) {
-      return NextResponse.json({
-        reply: `⚠️ عذراً يا فندم: ${creditCheck.reason}. يرجى من التاجر تجديد الباقة أو شحن الكريديت للاستمرار في الرد الذكي.`,
-        error: 'INSUFFICIENT_CREDITS',
-        remainingCredits: creditCheck.remainingCredits
-      }, { status: 402 });
-    }
-
-    // Register active contact for this month
-    await recordActiveContactInteraction(tenantId, customerId);
 
     const cleanMsg = message.trim();
 
@@ -51,24 +34,7 @@ export async function POST(req: NextRequest) {
         category: moderation.category
       }, { status: 200 });
     }
-    let currentAgentId = requestedAgentId;
-
-    // 1. Resolve Active Agent from Supabase if conversationId is provided
-    if (conversationId && !currentAgentId) {
-      try {
-        const { data: conv } = await supabaseAdmin
-          .from('conversations')
-          .select('active_agent')
-          .eq('id', conversationId)
-          .maybeSingle();
-
-        if (conv?.active_agent) {
-          currentAgentId = conv.active_agent;
-        }
-      } catch (err) {
-        console.warn('Could not read conversation active agent, using fallback');
-      }
-    }
+    const currentAgentId = requestedAgentId;
 
     // Default to Sara Tarek if none resolved
     const activeAgent = AGENTS.find(a => a.id === currentAgentId) || AGENTS[0];
@@ -90,9 +56,9 @@ export async function POST(req: NextRequest) {
 شخصيتك وتوجيهك الأساسي:
 ${activeAgent.system_prompt}
 
-بريف البراند والمتجر:
-- المنتجات: ${brief?.productsCatalogSummary || 'هوديز أوفرسايز (650ج)، جواكت جلد مستورد (1850ج)، قمصان قطن (450ج)'}
-- الشحن المجاني: فوق ${brief?.freeShippingThreshold || '1000'} جنيه.
+بريف المتجر (متجر تجريبي - demo):
+- المنتجات: هوديز أوفرسايز (650ج)، جواكت جلد مستورد (1850ج)، قمصان قطن (450ج)
+- الشحن المجاني: فوق 1000 جنيه.
 - سياسة المعاينة: معاينة كاملة ومجانية مع المندوب قبل دفع أي جنيه واستبدال مجاني خلال 14 يوم.
 - طرق الدفع: إنستاباي، فودافون كاش، الدفع عند الاستلام (COD).
 
@@ -145,7 +111,9 @@ ${activeAgent.system_prompt}
                 role: activeAgent.role
               },
               source: isComplexQuery ? '4_ARGON_DYNAMIC_AGENT' : 'FAST_DYNAMIC_AGENT',
-              timestamp: new Date().toISOString()
+              demo: true,
+      tenant: DEMO_TENANT_ID,
+      timestamp: new Date().toISOString()
             });
           }
         }
@@ -165,13 +133,17 @@ ${activeAgent.system_prompt}
         role: activeAgent.role
       },
       source: 'AGENT_OFFLINE_LOGIC',
+      demo: true,
+      tenant: DEMO_TENANT_ID,
       timestamp: new Date().toISOString()
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json({
       reply: 'يا فندم أهلاً بك! تم تحويل استفسارك لمسؤول القسم وهيتابع معاك فوراً.',
       source: 'SAFETY_FALLBACK',
+      demo: true,
+      tenant: DEMO_TENANT_ID,
       timestamp: new Date().toISOString()
     }, { status: 200 });
   }

@@ -25,8 +25,8 @@ export async function GET() {
         sheets: { connected: false },
       },
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -89,10 +89,10 @@ export async function POST(req: NextRequest) {
           status: res.status,
           statusText: res.statusText,
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         return NextResponse.json({
           success: false,
-          error: `تعذر الوصول إلى الرابط: ${err.message}`,
+          error: `تعذر الوصول إلى الرابط: ${(err as Error).message}`,
         });
       }
     }
@@ -114,8 +114,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Settings error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
 }

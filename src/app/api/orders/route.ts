@@ -67,8 +67,8 @@ export async function GET(req: NextRequest) {
     ];
 
     return NextResponse.json({ success: true, orders: mockOrders });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -85,7 +85,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, orderId, updatedStage: newStatus });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

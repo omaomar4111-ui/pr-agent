@@ -457,7 +457,7 @@ export default function SettingsPage() {
                     <label className="block text-xs font-medium text-gray-300 mb-1">الدور والصلاحيات</label>
                     <select
                       value={inviteRole}
-                      onChange={e => setInviteRole(e.target.value as any)}
+                      onChange={e => setInviteRole(e.target.value as typeof inviteRole)}
                       className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
                     >
                       <option value="agent">موظف مبيعات (Agent) — الرد والمتابعة</option>

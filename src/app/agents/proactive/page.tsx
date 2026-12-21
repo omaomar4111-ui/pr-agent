@@ -57,7 +57,7 @@ interface PendingLead {
 export default function ProactiveAgentsPage() {
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [leads, setLeads] = useState<PendingLead[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<{ totalRecoveredRevenue: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [firingLeadId, setFiringLeadId] = useState<string | null>(null);
 
@@ -78,7 +78,17 @@ export default function ProactiveAgentsPage() {
   };
 
   useEffect(() => {
-    fetchProactiveData();
+    fetch("/api/agents/proactive")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setTriggers(data.triggers);
+          setLeads(data.pendingLeads);
+          setSummary(data.summary);
+        }
+      })
+      .catch((e) => console.error(e))
+      .finally(() => setIsLoading(false));
   }, []);
 
   const toggleTrigger = async (triggerId: string) => {
@@ -277,7 +287,7 @@ export default function ProactiveAgentsPage() {
                     {/* AI Suggested Proactive Message */}
                     <div className="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-[11px] text-gray-200 leading-relaxed relative">
                       <span className="text-[9px] text-purple-400 font-bold block mb-1">💬 رسالة الإيجنت المقترحة:</span>
-                      "{lead.suggestedMessage}"
+                      &quot;{lead.suggestedMessage}&quot;
                     </div>
                   </div>
 

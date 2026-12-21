@@ -22,7 +22,7 @@ interface SwarmMetrics {
 
 const TARGET_BASE_URL = process.env.TEST_TARGET_URL || 'https://pr-agent.vercel.app';
 
-async function sendRequest(path: string, method: string = 'GET', body?: any): Promise<{ status: number; duration: number }> {
+async function sendRequest(path: string, method: string = 'GET', body?: unknown): Promise<{ status: number; duration: number }> {
   return new Promise((resolve) => {
     const start = Date.now();
     const url = new URL(`${TARGET_BASE_URL}${path}`);

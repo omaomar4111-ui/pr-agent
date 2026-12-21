@@ -28,7 +28,7 @@ export default function BroadcastCampaignsPage() {
   const [discountCode, setDiscountCode] = useState('WINTER10');
   const [messageTemplate, setMessageTemplate] = useState('أهلاً يا {{name}}! 🌸 لاحظنا إنك سبت الهودي الأوفر سايز في السلة. حجزنالك القطعة ومتاح كوبون خصم {{code}} لمدة ساعتين مع شحن مجاني!');
   const [isSending, setIsSending] = useState(false);
-  const [lastResult, setLastResult] = useState<any>(null);
+  const [lastResult, setLastResult] = useState<{ campaignId: string; queuedRecipients: number; scheduleInfo: string } | null>(null);
 
   const handleLaunchCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +162,7 @@ export default function BroadcastCampaignsPage() {
                 <label className="text-xs text-slate-300 block mb-1.5 font-medium">الجمهور المستهدف</label>
                 <select
                   value={targetAudience}
-                  onChange={(e: any) => setTargetAudience(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setTargetAudience(e.target.value as typeof targetAudience)}
                   className="w-full bg-[#110B22] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500/50"
                 >
                   <option value="abandoned_carts">عملاء السلات المتروكة (آخر 24 ساعة) - 47 عميل</option>

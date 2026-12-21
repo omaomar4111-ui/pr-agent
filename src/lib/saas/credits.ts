@@ -33,7 +33,7 @@ export async function reserveCredits(
   tenantId: string,
   action: CreditAction,
   reservationId: string,
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 ): Promise<SpendResult> {
   const amount = CREDIT_COSTS[action];
 
@@ -84,7 +84,7 @@ export async function reserveCredits(
  */
 export async function commitCredits(
   reservationId: string,
-  actualMetadata?: Record<string, any>
+  actualMetadata?: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
   if (isSupabaseConfigured() && supabaseAdmin) {
     try {
@@ -157,7 +157,7 @@ export async function spendCredits(
   tenantId: string,
   action: CreditAction,
   referenceId: string,
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 ): Promise<SpendResult> {
   const reserve = await reserveCredits(tenantId, action, referenceId, metadata);
   if (!reserve.success) {
@@ -174,7 +174,7 @@ export async function grantCredits(
   tenantId: string,
   amount: number,
   action: 'monthly_grant' | 'manual_topup' | 'trial_grant' | 'refund',
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 ): Promise<number> {
   if (isSupabaseConfigured() && supabaseAdmin) {
     const { data, error } = await supabaseAdmin.rpc('grant_credits', {
