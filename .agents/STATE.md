@@ -15,8 +15,8 @@ RUN LOCK: none
 ## Open PRs
 #22 M2-T05 (billing panel): CI green, NOT self-merged (billing gate) - needs Omar review; admin_grant already applied on dev, call-twice test still to do.
 #26 M3-T01 error tracking (draft): migration app_errors NOT applied on dev (Supabase prompt unanswered). Merge after dev apply + check.
-#28 M3-T06 backup export (draft, tests green locally): CI/Vercel not yet checked; review + merge next run.
-#29 M3-T03 load harness (draft): 300 sent, 0 dup, 0 lost, p95 3.7s (simulated). Gemini free-tier limits still to verify. Merge next run after CI.
+#28 M3-T06 MERGED 19:20Z (squash, all gates green).
+#29 M3-T03 MERGED 19:20Z (300 sent, 0 dup, 0 lost, p95 3.7s simulated). Gemini free-tier limits still to verify.
 #27 M3-T05 MERGED 16:20Z (squash, all gates green).
 Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inbox, rate_limit_hit. Not applied: outbox_cron, app_errors.
 
