@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts", "tests/db/**/*.test.ts"],
-    exclude: ["tests/e2e/**", "node_modules/**"],
+    include: ["tests/unit/**/*.test.ts", "tests/db/**/*.test.ts", "tests/e2e/**/*.test.ts"],
+    exclude: ["node_modules/**"],
   },
 });
