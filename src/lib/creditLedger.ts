@@ -1,100 +1,79 @@
 /**
  * SaaS Foundation Engine: Credit Ledger & Active Contacts Metering
  * Implements:
- * 1. AI Credit Deductions & Idempotent Transactions (Prevents double deduction)
+ * 1. AI Credits via atomic SQL RPCs (reserve / commit / release); subscriptions.credits_balance is the source of truth
  * 2. Active Contacts Monthly Tracker (ManyChat Billing Model)
  * 3. Trial Expiry & Balance Checks
  */
 
 import { supabaseAdmin, isSupabaseConfigured } from './supabaseClient';
 
-export interface CreditDeductionResult {
-  success: boolean;
-  remainingCredits: number;
-  deductedAmount: number;
-  reason?: string;
-  isTrialExpired?: boolean;
+export type CreditAction = 'ai_reply' | 'vision_ocr_verify' | 'proactive_trigger';
+export type CreditError = 'no_subscription' | 'insufficient_credits' | 'trial_expired';
+
+export interface ReserveResult {
+  ok: boolean;
+  balance: number;
+  error?: CreditError;
 }
 
-// In-Memory Fallback Ledger (when Supabase credentials are local/mock)
-const inMemoryBalances = new Map<string, { credits: number; trialEndsAt: number }>();
-const inMemoryIdempotency = new Set<string>();
+// In-memory fallback is used ONLY for active-contact metering outside production.
 const inMemoryActiveContacts = new Map<string, Set<string>>(); // `${tenantId}:${cycle}` -> Set<customerId>
 
+function requireDb() {
+  // Credits are money: fail closed. No in-memory fallback, no default balance.
+  if (!isSupabaseConfigured() || !supabaseAdmin) {
+    throw new Error('credits unavailable: Supabase is not configured');
+  }
+  return supabaseAdmin;
+}
+
+function firstRow<T>(data: unknown): T | null {
+  if (Array.isArray(data)) return (data[0] as T) ?? null;
+  return (data as T) ?? null;
+}
+
 /**
- * Deducts AI credits with strict Idempotency protection
+ * Atomically holds `amount` credits (SQL reserve_credits, row-locked, idempotent on reservationId).
  */
-export async function deductCredits(
+export async function reserveCredits(
   tenantId: string,
   amount: number,
-  activityType: 'ai_reply' | 'vision_ocr_verify' | 'proactive_trigger',
-  idempotencyKey?: string,
-  metadata?: Record<string, unknown>
-): Promise<CreditDeductionResult> {
-  // Idempotency check: if request was already processed, do not deduct again
-  if (idempotencyKey && inMemoryIdempotency.has(idempotencyKey)) {
-    const cached = inMemoryBalances.get(tenantId) || { credits: 490, trialEndsAt: Date.now() + 3 * 86400000 };
-    return { success: true, remainingCredits: cached.credits, deductedAmount: 0 };
+  action: CreditAction,
+  reservationId: string,
+): Promise<ReserveResult> {
+  if (!Number.isInteger(amount) || amount <= 0) {
+    return { ok: false, balance: 0, error: 'insufficient_credits' };
   }
+  const db = requireDb();
+  const { data, error } = await db.rpc('reserve_credits', {
+    p_tenant_id: tenantId,
+    p_amount: amount,
+    p_action: action,
+    p_reservation_id: reservationId,
+  });
+  if (error) throw new Error(`reserve_credits failed: ${error.message}`);
+  const row = firstRow<{ success: boolean; new_balance: number; error: CreditError | null }>(data);
+  if (!row) throw new Error('reserve_credits returned no row');
+  return {
+    ok: !!row.success,
+    balance: row.new_balance ?? 0,
+    ...(row.error ? { error: row.error } : {}),
+  };
+}
 
-  if (isSupabaseConfigured() && supabaseAdmin) {
-    try {
-      // 1. Fetch current subscription
-      const { data: sub } = await supabaseAdmin
-        .from('tenant_subscriptions')
-        .select('current_credits_balance, status, trial_ends_at')
-        .eq('tenant_id', tenantId)
-        .maybeSingle();
+/** Finalizes a held reservation (writes the permanent ledger row). Safe to call twice. */
+export async function commitCredits(reservationId: string): Promise<void> {
+  const db = requireDb();
+  const { error } = await db.rpc('commit_credits', { p_reservation_id: reservationId });
+  if (error) throw new Error(`commit_credits failed: ${error.message}`);
+}
 
-      const currentBalance = sub?.current_credits_balance ?? 500;
-      const trialEndsAt = sub?.trial_ends_at ? new Date(sub.trial_ends_at).getTime() : Date.now() + 3 * 86400000;
-
-      if (Date.now() > trialEndsAt && sub?.status === 'trialing') {
-        return { success: false, remainingCredits: currentBalance, deductedAmount: 0, isTrialExpired: true, reason: 'انتهت فترة التجربة المجانية لمدة 3 أيام' };
-      }
-
-      if (currentBalance < amount) {
-        return { success: false, remainingCredits: currentBalance, deductedAmount: 0, reason: 'رصيد الكريديت غير كافٍ. يرجى الشحن أو ترقية الباقة' };
-      }
-
-      const newBalance = currentBalance - amount;
-
-      // 2. Update balance
-      await supabaseAdmin
-        .from('tenant_subscriptions')
-        .update({ current_credits_balance: newBalance, updated_at: new Date().toISOString() })
-        .eq('tenant_id', tenantId);
-
-      // 3. Record in ledger
-      await supabaseAdmin
-        .from('credit_ledger')
-        .insert({
-          tenant_id: tenantId,
-          amount: -amount,
-          balance_after: newBalance,
-          activity_type: activityType,
-          idempotency_key: idempotencyKey || `tx-${Date.now()}-${Math.random()}`,
-          metadata: metadata || {}
-        });
-
-      if (idempotencyKey) inMemoryIdempotency.add(idempotencyKey);
-      return { success: true, remainingCredits: newBalance, deductedAmount: amount };
-    } catch (e) {
-      console.warn('Supabase credit ledger transaction failed, using memory state:', e);
-    }
-  }
-
-  // Memory Fallback Execution
-  const current = inMemoryBalances.get(tenantId) || { credits: 500, trialEndsAt: Date.now() + 3 * 86400000 };
-  if (current.credits < amount) {
-    return { success: false, remainingCredits: current.credits, deductedAmount: 0, reason: 'رصيد الكريديت غير كافٍ' };
-  }
-
-  current.credits -= amount;
-  inMemoryBalances.set(tenantId, current);
-  if (idempotencyKey) inMemoryIdempotency.add(idempotencyKey);
-
-  return { success: true, remainingCredits: current.credits, deductedAmount: amount };
+/** Refunds a held reservation. No-op if it was already committed or released. */
+export async function releaseCredits(reservationId: string, reason: string): Promise<void> {
+  const db = requireDb();
+  const { error } = await db.rpc('release_credits', { p_reservation_id: reservationId, p_reason: reason });
+  if (error) throw new Error(`release_credits failed: ${error.message}`);
 }
 
 /**
