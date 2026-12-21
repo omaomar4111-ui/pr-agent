@@ -28,7 +28,7 @@ export default function BroadcastCampaignsPage() {
   const [discountCode, setDiscountCode] = useState('WINTER10');
   const [messageTemplate, setMessageTemplate] = useState('أهلاً يا {{name}}! 🌸 لاحظنا إنك سبت الهودي الأوفر سايز في السلة. حجزنالك القطعة ومتاح كوبون خصم {{code}} لمدة ساعتين مع شحن مجاني!');
   const [isSending, setIsSending] = useState(false);
-  const [lastResult, setLastResult] = useState<any>(null);
+  const [lastResult, setLastResult] = useState<{ campaignId: string; queuedRecipients: number; scheduleInfo: string } | null>(null);
 
   const handleLaunchCampaign = async (e: React.FormEvent) => {
     e.preventDefault();

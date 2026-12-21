@@ -57,7 +57,7 @@ interface PendingLead {
 export default function ProactiveAgentsPage() {
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [leads, setLeads] = useState<PendingLead[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<{ totalRecoveredRevenue: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [firingLeadId, setFiringLeadId] = useState<string | null>(null);
 
@@ -78,7 +78,17 @@ export default function ProactiveAgentsPage() {
   };
 
   useEffect(() => {
-    fetchProactiveData();
+    fetch("/api/agents/proactive")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setTriggers(data.triggers);
+          setLeads(data.pendingLeads);
+          setSummary(data.summary);
+        }
+      })
+      .catch((e) => console.error(e))
+      .finally(() => setIsLoading(false));
   }, []);
 
   const toggleTrigger = async (triggerId: string) => {
