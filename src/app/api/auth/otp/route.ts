@@ -3,6 +3,8 @@ import { createHmac } from "crypto";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
 import { logAudit } from "@/lib/audit";
+import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseClient";
+import { signupMerchant, type SignupClient } from "@/lib/auth/signup";
 
 interface OtpState {
   codeHash: string;
@@ -343,6 +345,16 @@ export async function PUT(req: Request) {
       ip: clientIp,
       metadata: { identifier_masked: `***${identifier.slice(-4)}` },
     });
+
+    // Verified email: ensure tenant + owner + trial exist (idempotent). Tenant comes from the DB only.
+    if (!isPhone && isSupabaseConfigured()) {
+      try {
+        await signupMerchant(supabaseAdmin as unknown as SignupClient, identifier);
+      } catch (e) {
+        console.error("Signup provisioning failed:", (e as Error)?.message);
+        return NextResponse.json({ error: "تعذر إنشاء الحساب، حاول مرة أخرى" }, { status: 500 });
+      }
+    }
 
     return NextResponse.json({ success: true, message: "تم التحقق بنجاح" });
   } catch (error) {
