@@ -10,7 +10,7 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 M0-T08 is now unblocked: dev Supabase project `pr-agent-dev` EXISTS and is healthy (found 2026-12-21). Dev already has 9 migrations applied; 4 of them (reconcile_credits_and_core, channel_connections, tenant_settings, credits_trial_and_search_path) are NOT in the repo. M0-T08 = bring those SQL files into supabase/migrations, add schema test + seed, dev only. Prod project does not exist yet (not needed yet).
 
 ## Run lock
-RUN LOCK: none
+RUN LOCK: 2026-12-21T09:08Z
 
 ## Open PRs
 #20 agent/M2-T02 (RLS): rebased on main 06:15Z, CI green, tests 144 pass, check:rls OK. NOT merged: applying the migration to dev (pr-agent-dev) was blocked (Supabase tool asked for confirmation, nobody answered). Next run: re-try apply on dev, run 2-tenant isolation test, then squash-merge.
