@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 
 -- Ensure index on reference_number for instant lookup
-CREATE INDEX IF NOT EXISTS idx_payments_ref_num ON payments(reference_number);
+-- (payments table is defined in init_schema; reference uniqueness is on transaction_reference)
 
 -- 2. Tenant Subscription & Balance Management
 CREATE TABLE IF NOT EXISTS tenant_subscriptions (

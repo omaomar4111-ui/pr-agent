@@ -99,17 +99,7 @@ CREATE TABLE IF NOT EXISTS team_members (
 CREATE INDEX IF NOT EXISTS idx_team_members_tenant ON team_members(tenant_id, status);
 CREATE INDEX IF NOT EXISTS idx_team_members_user ON team_members(user_id) WHERE user_id IS NOT NULL;
 
--- 6. إضافة UNIQUE constraint على payment reference (منع احتيال)
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'payments_unique_reference'
-  ) THEN
-    ALTER TABLE payments 
-      ADD CONSTRAINT payments_unique_reference 
-      UNIQUE NULLS DISTINCT (tenant_id, extracted_reference);
-  END IF;
-END $$;
+-- 6. (payment reference uniqueness already enforced in init_schema)
 
 -- 7. إضافة حقول على tenants للـ auth
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS owner_user_id UUID;
@@ -260,22 +250,4 @@ DROP TRIGGER IF EXISTS trg_subscriptions_updated ON subscriptions;
 CREATE TRIGGER trg_subscriptions_updated BEFORE UPDATE ON subscriptions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
--- Seeding demo store
-INSERT INTO subscriptions (
-  tenant_id, plan, status, credits_balance, monthly_credit_allowance,
-  max_active_contacts, max_agents, price_egp, current_period_end
-)
-SELECT 
-  id, 'growth', 'active', 10000, 10000, 2000, 5, 1650, NOW() + INTERVAL '30 days'
-FROM tenants 
-WHERE slug = 'demo-store'
-ON CONFLICT (tenant_id) DO NOTHING;
-
-INSERT INTO credit_ledger (tenant_id, amount, balance_after, action, metadata)
-SELECT 
-  id, 10000, 10000, 'monthly_grant', '{"plan":"growth","initial":true}'::jsonb
-FROM tenants 
-WHERE slug = 'demo-store'
-AND NOT EXISTS (
-  SELECT 1 FROM credit_ledger WHERE tenant_id = tenants.id AND action = 'monthly_grant'
-);
+-- (demo data lives in supabase/seed.sql)
