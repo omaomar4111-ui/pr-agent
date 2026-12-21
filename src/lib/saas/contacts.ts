@@ -1,92 +1,52 @@
-import { supabaseAdmin } from '@/lib/supabaseClient';
+import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
 
-const inMemoryContacts = new Map<string, Set<string>>();
+export type ContactStatus = 'ok' | 'limit_reached' | 'no_subscription';
 
-/**
- * Record an active contact. Call this whenever a customer sends a message
- * (inbound). Only counted ONCE per billing period.
- */
-export async function recordActiveContact(
-  tenantId: string,
-  customerId: string
-): Promise<void> {
-  const now = new Date();
-  const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-  if (supabaseAdmin) {
-    try {
-      // Upsert — if already exists for this period, just update last_contact_at
-      const { error } = await supabaseAdmin
-        .from('active_contacts')
-        .upsert(
-          {
-            tenant_id: tenantId,
-            customer_id: customerId,
-            billing_period: period,
-            last_contact_at: now.toISOString(),
-            is_counted: true,
-          },
-          {
-            onConflict: 'tenant_id,customer_id,billing_period',
-            ignoreDuplicates: false,
-          }
-        );
-
-      if (error) console.error('recordActiveContact error:', error);
-
-      // Update usage counter
-      const { count } = await supabaseAdmin
-        .from('active_contacts')
-        .select('*', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId)
-        .eq('billing_period', period);
-
-      await supabaseAdmin
-        .from('usage_counters')
-        .upsert(
-          {
-            tenant_id: tenantId,
-            period: `month:${period}`,
-            metric: 'api_calls',
-            count: count || 0,
-          },
-          { onConflict: 'tenant_id,period,metric' }
-        );
-      return;
-    } catch (e) {
-      console.warn('Supabase recordActiveContact error:', e);
-    }
-  }
-
-  // Memory fallback
-  const key = `${tenantId}:${period}`;
-  if (!inMemoryContacts.has(key)) {
-    inMemoryContacts.set(key, new Set());
-  }
-  inMemoryContacts.get(key)!.add(customerId);
+export interface ActiveContactResult {
+  status: ContactStatus;
+  /** True only the first time this customer is seen in the current month. */
+  isNew: boolean;
+  activeCount: number;
+  maxContacts: number;
+  /** True when usage is at or above 80% of the plan limit. */
+  usageWarning: boolean;
 }
 
+export type RecordActiveContact = (tenantId: string, customerId: string) => Promise<ActiveContactResult>;
+
 /**
- * Count active contacts for current month.
+ * Counts a customer once per calendar month via the atomic SQL function record_active_contact.
+ * No in-memory state: if the database is unavailable this throws (fail closed).
  */
-export async function countActiveContacts(tenantId: string): Promise<number> {
-  const now = new Date();
-  const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-  if (supabaseAdmin) {
-    try {
-      const { count } = await supabaseAdmin
-        .from('active_contacts')
-        .select('*', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId)
-        .eq('billing_period', period);
-
-      return count || 0;
-    } catch (e) {
-      console.warn('Supabase countActiveContacts error:', e);
-    }
-  }
-
-  const key = `${tenantId}:${period}`;
-  return inMemoryContacts.get(key)?.size || 0;
+export function createRecordActiveContact(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any,
+): RecordActiveContact {
+  return async (tenantId, customerId) => {
+    if (!client) throw new Error('active contacts unavailable: Supabase is not configured');
+    const { data, error } = await client.rpc('record_active_contact', {
+      p_tenant_id: tenantId,
+      p_customer_id: customerId,
+    });
+    if (error) throw new Error(`record_active_contact failed: ${error.message}`);
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { status: ContactStatus; is_new: boolean; active_count: number; max_contacts: number; usage_warning: boolean }
+      | null;
+    if (!row) throw new Error('record_active_contact returned no row');
+    return {
+      status: row.status,
+      isNew: !!row.is_new,
+      activeCount: row.active_count,
+      maxContacts: row.max_contacts,
+      usageWarning: !!row.usage_warning,
+    };
+  };
 }
+
+/** Default instance bound to the service-role client. */
+export const recordActiveContact: RecordActiveContact = (tenantId, customerId) => {
+  if (!isSupabaseConfigured() || !supabaseAdmin) {
+    return Promise.reject(new Error('active contacts unavailable: Supabase is not configured'));
+  }
+  return createRecordActiveContact(supabaseAdmin)(tenantId, customerId);
+};

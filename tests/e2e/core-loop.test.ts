@@ -142,6 +142,7 @@ function harness(opts: { balance?: number; llm?: string } = {}) {
     client: fx.client,
     resolve: async (p, ext) => conns.find((c) => c.provider === p && c.externalId === ext) ?? null,
     enqueueReply: async ({ conversationId, messageId }) => { await gen(conversationId, messageId); },
+    recordContact: async () => ({ status: 'ok' as const, isNew: true, activeCount: 1, maxContacts: 100, usageWarning: false }),
     optOut: (customerId) => applyOptOut(fx.client, customerId, credits.release),
   });
   const drain = createDrainOutbox({

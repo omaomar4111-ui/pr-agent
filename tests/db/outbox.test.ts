@@ -198,6 +198,7 @@ describe('opt-out', () => {
       resolve: async () => ({ ...conn }),
       enqueueReply: enqueue as any,
       optOut: optOut as any,
+      recordContact: async () => ({ status: 'ok' as const, isNew: true, activeCount: 1, maxContacts: 100, usageWarning: false }),
     });
     await p('cloud_api', [{ providerMessageId: 'w1', externalUserId: '2010', kind: 'text', text: 'STOP', receivedAt: NOW, channelExternalId: 'x' }]);
     expect(optOut).toHaveBeenCalledTimes(1);

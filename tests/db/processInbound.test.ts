@@ -62,7 +62,7 @@ const msg = (o: Partial<InboundMessage> = {}): InboundMessage => ({
 let fx: ReturnType<typeof fakeClient>;
 let enqueue: ReturnType<typeof vi.fn>;
 const resolve = async (_p: string, ext: string) => (ext === 'ext-A' ? conn('A') : ext === 'ext-B' ? conn('B') : null);
-const make = () => createProcessInbound({ client: fx.client, resolve: resolve as any, enqueueReply: enqueue as any });
+const make = () => createProcessInbound({ client: fx.client, resolve: resolve as any, enqueueReply: enqueue as any, recordContact: async () => ({ status: 'ok' as const, isNew: true, activeCount: 1, maxContacts: 100, usageWarning: false }) });
 
 beforeEach(() => { fx = fakeClient(); enqueue = vi.fn(async () => {}); });
 
@@ -117,7 +117,7 @@ describe('processInbound', () => {
 
   it('throws on DB error so the webhook returns 500', async () => {
     const bad = { from: () => { throw new Error('db down'); } } as any;
-    const p = createProcessInbound({ client: bad, resolve: resolve as any, enqueueReply: enqueue as any });
+    const p = createProcessInbound({ client: bad, resolve: resolve as any, enqueueReply: enqueue as any, recordContact: async () => ({ status: 'ok' as const, isNew: true, activeCount: 1, maxContacts: 100, usageWarning: false }) });
     await expect(p('cloud_api', [msg()])).rejects.toThrow();
   });
 });
