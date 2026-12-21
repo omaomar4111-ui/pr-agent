@@ -27,3 +27,22 @@ export async function resolveChannelConnection(
     status: data.status,
   };
 }
+
+/** Used by the outbox worker: the connection a queued message must be sent through. */
+export async function getChannelConnectionById(id: string): Promise<ChannelConnection | null> {
+  if (!id) return null;
+  const { data, error } = await supabaseAdmin
+    .from('channel_connections')
+    .select('id, tenant_id, provider, external_id, credentials_enc, status')
+    .eq('id', id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    id: data.id,
+    tenantId: data.tenant_id,
+    provider: data.provider,
+    externalId: data.external_id,
+    credentials: JSON.parse(decryptSecret(data.credentials_enc)),
+    status: data.status,
+  };
+}
