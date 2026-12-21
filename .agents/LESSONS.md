@@ -6,9 +6,12 @@
 - 2026-12-20: Cloud API (official) is the default channel. Evolution/QR is optional, requires explicit merchant consent to the number-ban risk, and waits for a free host.
 - 2026-12-20: Temporal is not adopted. Postgres + outbox covers the Core Loop; revisit only with a measured reason.
 - 2026-12-20: Instagram is out of the launch scope; hide it behind `FEATURE_INSTAGRAM=false`.
+- 2026-12-21: Omar delegated pushing, opening PRs and merging to the coordinator. Merge only approved-plan tasks with reviewed diff, Vercel preview success, clean mergeable state, typecheck and tests green; never prod migrations; once a real merchant is live, merges changing live behavior need Omar first.
 
 ## Rules learned (format: when X, do Y — source)
 - When writing Next.js code, read the local docs in `node_modules/next/dist/docs/` first — repo AGENTS.md.
 - When a task would add a paid service, stop and mark `blocked-cost` — Omar, 2026-12-20.
 - When you find a security problem, describe it only in the report to Omar, never in the repo — design doc §9.
 - When a PR's tests pass only with mocks for the database, also run the DB tests against the dev project, or mark the task blocked — design review.
+- When `npm ci` hangs in the sandbox, use `--replace-registry-host=always` (lockfile has npmmirror entries); `next build` fails there on Google Fonts, rely on the Vercel preview — run 1.
+- `.env.example` is gitignored: add `!.env.example` to .gitignore — run 1.
