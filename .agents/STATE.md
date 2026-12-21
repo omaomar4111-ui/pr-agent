@@ -10,7 +10,7 @@ M0 agent tasks done: T05, T06, T07, T10(+T10b) · M1 1/13 (T09) · Total 6/38 (T
 Everything left on the agent side needs the dev Supabase project (M0-T02, Omar): M0-T08 -> M1-T01/05/06 -> rest. Idle runs exit silently until M0-T02 is done. Only DB-free option left: M1-T02 parts are blocked by T01.
 
 ## Run lock
-RUN LOCK: none
+RUN LOCK: 2026-12-21T01:38Z (Ops sprint: M1-T01,T05,T06 parallel)
 
 ## Open PRs
 none (merged this run: #2 CI+vitest, #4 lint, #5 lint finish, #6 demo chat isolation)
