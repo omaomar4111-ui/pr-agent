@@ -10,7 +10,7 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 
 ## Run lock
-RUN LOCK: 2026-12-21T22:15Z
+RUN LOCK: none
 
 ## Open PRs
 #22 M2-T05 (billing panel): CI green, NOT self-merged (billing gate) - needs Omar review; admin_grant already applied on dev, call-twice test still to do.
@@ -20,7 +20,10 @@ RUN LOCK: 2026-12-21T22:15Z
 #27 M3-T05 MERGED 16:20Z (squash, all gates green).
 Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inbox, rate_limit_hit. Not applied: outbox_cron, app_errors.
 
+#30 M4-T03 (help page, Arabic messages, support form) draft, NOT merged: form does not store/deliver messages yet (needs a table or email sink = Omar decision); messages not wired into UI yet.
+
 ## Waiting on Omar
+- 2026-12-21 22:30Z: M4-T01/T02 wait on #22 (owner gate). Decide: where should support-form messages go (a table in DB, or email)?
 - 2026-12-21 16:20Z: applying app_errors to dev timed out again on the Supabase confirmation prompt. Omar: approve prompt or apply it. Also M2-T05 (#22) needs his OK to merge (billing).
 - 2026-12-21 09:10Z: 3rd try to apply 20261225_rls_policies to dev timed out on the Supabase confirmation prompt (180s, no answer). I stopped; no more tries until Omar answers the prompt or applies it. All tasks that need RLS or DB changes (M2-T02 merge, M1-T11, M2-T03) wait on this. Not re-dispatching M2-T04/T05 (push was blocked before).
 - 2026-12-21 07:30Z: (a) applying 20261225_rls_policies to dev asked a question again, no answer, timed out. (b) pushing agent/M2-T04 and agent/M2-T05 and opening their PRs was blocked by the auto-mode classifier. Both branches were built (tests green) but live only in a cloud worktree and will be lost; next run re-dispatches them (cards in PLAN, notes in .agents/agents) unless Omar unblocks pushing. M2-T04 breaks frontend calls (501 stubs), M2-T05 is billing: both need Omar review, not self-merge.
@@ -34,6 +37,7 @@ Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inb
 none yet
 
 ## Last run
+2026-12-22 00:30 Cairo: dispatched M4-T03 (#30 draft). Nothing else unblocked (#22, #26 wait on Omar; M3-T04 waits on private repo). No report sent (before 03:00).
 2026-12-21 21:10 Cairo: dispatched M3-T06 (#28) and M3-T03 (#29), PRs opened as drafts. M3-T04 (security scan) skipped: fixes would expose details in a public repo; do it after repo is private. #22/#26 still wait on Omar. No daily report sent this run.
 2026-12-21 03:20: merged #2, #5, #6 (all gates green: CI, Vercel, clean). Lint is now 0 errors on main. Chatwoot webhook still posts to /api/chat (demo replies now); fine until a merchant is live.
 ## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
