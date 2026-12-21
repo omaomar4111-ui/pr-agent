@@ -9,6 +9,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+#variable_conflict use_column
 DECLARE
   v_tenant_id UUID;
   v_created BOOLEAN := FALSE;
@@ -41,8 +42,8 @@ BEGIN
   END IF;
 
   -- Self-heal partial legacy state: the rest is created only if missing.
-  INSERT INTO public.team_members (tenant_id, user_id, email, role, status, accepted_at)
-  VALUES (v_tenant_id, p_user_id, v_email, 'owner', 'active', NOW())
+  INSERT INTO public.team_members (tenant_id, user_id, email, role, status)
+  VALUES (v_tenant_id, p_user_id, v_email, 'owner', 'active')
   ON CONFLICT (tenant_id, email) DO NOTHING;
 
   INSERT INTO public.subscriptions (
