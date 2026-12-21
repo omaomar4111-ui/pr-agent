@@ -257,12 +257,10 @@ DROP POLICY IF EXISTS subscriptions_select ON public.subscriptions;
 CREATE POLICY subscriptions_select ON public.subscriptions FOR SELECT TO authenticated
   USING (public.is_tenant_member(tenant_id));
 
--- tenant_subscriptions: members read only; writes are service role / SQL functions
-ALTER TABLE public.tenant_subscriptions ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS tenant_isolation_tenant_subscriptions ON public.tenant_subscriptions;
-DROP POLICY IF EXISTS tenant_subscriptions_select ON public.tenant_subscriptions;
-CREATE POLICY tenant_subscriptions_select ON public.tenant_subscriptions FOR SELECT TO authenticated
-  USING (public.is_tenant_member(tenant_id));
+-- tenant_subscriptions is a compatibility VIEW over subscriptions: RLS cannot be enabled on a view.
+-- security_invoker makes it enforce the caller's RLS on subscriptions.
+ALTER VIEW public.tenant_subscriptions SET (security_invoker = true);
+REVOKE ALL ON public.tenant_subscriptions FROM anon;
 
 -- outbox: members read only; writes are service role / SQL functions
 ALTER TABLE public.outbox ENABLE ROW LEVEL SECURITY;
