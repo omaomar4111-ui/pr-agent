@@ -1,19 +1,19 @@
 # STATE (coordinator updates after every run; keep under 60 lines)
 
-**Updated:** 2026-12-20 (setup, no run yet)
+**Updated:** 2026-12-21 03:20 Cairo (run 2)
 **Plan:** approved by Omar 2026-12-20 (`PLAN.md`)
 
 ## Progress (done / total)
-M0 0/9 · M1 0/13 · M2 0/5 · M3 0/6 · M4 0/4 · **Total 0/37**
+M0 agent tasks done: T05, T06, T07, T10(+T10b) · M1 1/13 (T09) · Total 6/38 (T10 added)
 
 ## Current focus
-M0 agent tasks that need nothing from Omar: M0-T05 (repo cleanup), M0-T06 (secrets scan + .env.example), M0-T07 (Vitest + CI).
+Everything left on the agent side needs the dev Supabase project (M0-T02, Omar): M0-T08 -> M1-T01/05/06 -> rest. Idle runs exit silently until M0-T02 is done. Only DB-free option left: M1-T02 parts are blocked by T01.
 
 ## Run lock
-RUN LOCK: 2026-12-21T01:09Z
+RUN LOCK: none
 
 ## Open PRs
-none
+none (merged this run: #2 CI+vitest, #4 lint, #5 lint finish, #6 demo chat isolation)
 
 ## Waiting on Omar
 - M0-T01 make the repo private. **NOT DONE.** Omar chose to start on a PUBLIC repo (2026-12-20 23:37). Therefore: zero security details, zero secret values, zero merchant data anywhere in the repo, PRs and reports-in-repo. Security findings go only to Omar's daily report message. Remind Omar once per report until it is private.
@@ -25,4 +25,4 @@ none
 none yet
 
 ## Last run
-never
+2026-12-21 03:20: merged #2, #5, #6 (all gates green: CI, Vercel, clean). Lint is now 0 errors on main. Chatwoot webhook still posts to /api/chat (demo replies now); fine until a merchant is live.

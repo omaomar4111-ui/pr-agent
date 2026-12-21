@@ -16,3 +16,7 @@
 - When a PR's tests pass only with mocks for the database, also run the DB tests against the dev project, or mark the task blocked — design review.
 - When `npm ci` hangs in the sandbox, use `--replace-registry-host=always` (lockfile has npmmirror entries); `next build` fails there on Google Fonts, rely on the Vercel preview — run 1.
 - `.env.example` is gitignored: add `!.env.example` to .gitignore — run 1.
+- 2026-12-21 Decision: vitest accepted as the test runner (plan M0-T07; measured: CI red on any lint/typecheck/test/build break). @types/node bumped to ^22 for its peer dep.
+- When a PR is based on old main and CI is red from already-fixed code, rebase and force-with-lease the agent branch before judging it — run 2.
+- When a task is marked done, re-run its AC command on main (M0-T10 left 20 lint errors) — run 2.
+- Chatwoot webhook still calls /api/chat; replace with processInbound in M1-T04 — run 2.
