@@ -4,13 +4,13 @@
 **Plan:** approved by Omar 2026-12-20 (`PLAN.md`)
 
 ## Progress (done / total)
-M0 done: T05,T06,T07,T08,T10(+b) · M1 done: T01,T05,T06,T09 · Total 11/39. dev DB (pr-agent-dev) has all migrations through M1-T05.
+M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Omar; T11,T13 left) · Total 18/39. dev DB has all migrations through M1-T12 (payments_tenant_unique). outbox_cron migration NOT applied (needs Vault secrets app_url, cron_secret).
 
 ## Current focus
 M0-T08 is now unblocked: dev Supabase project `pr-agent-dev` EXISTS and is healthy (found 2026-12-21). Dev already has 9 migrations applied; 4 of them (reconcile_credits_and_core, channel_connections, tenant_settings, credits_trial_and_search_path) are NOT in the repo. M0-T08 = bring those SQL files into supabase/migrations, add schema test + seed, dev only. Prod project does not exist yet (not needed yet).
 
 ## Run lock
-RUN LOCK: 2026-12-21T01:50Z (Ops sprint 2: M1-T02, M0-T11)
+RUN LOCK: none
 
 ## Open PRs
 none
