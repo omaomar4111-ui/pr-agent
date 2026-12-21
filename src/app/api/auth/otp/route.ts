@@ -67,8 +67,8 @@ async function sendSmsViaUnifonic(phone: string, code: string): Promise<{ succes
       return { success: true, messageId: data?.data?.MessageID || data?.messageId };
     }
     return { success: false, error: data?.message || "Unifonic error" };
-  } catch (err: any) {
-    return { success: false, error: err?.message };
+  } catch (err: unknown) {
+    return { success: false, error: (err as Error)?.message };
   }
 }
 
@@ -181,8 +181,8 @@ export async function POST(req: Request) {
             `,
           });
           if (data?.data?.id) deliverySuccess = true;
-        } catch (e: any) {
-          providerNotice = e?.message;
+        } catch (e: unknown) {
+          providerNotice = (e as Error)?.message;
         }
       }
 

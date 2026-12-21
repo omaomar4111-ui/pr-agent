@@ -29,7 +29,7 @@ export async function deductCredits(
   amount: number,
   activityType: 'ai_reply' | 'vision_ocr_verify' | 'proactive_trigger',
   idempotencyKey?: string,
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 ): Promise<CreditDeductionResult> {
   // Idempotency check: if request was already processed, do not deduct again
   if (idempotencyKey && inMemoryIdempotency.has(idempotencyKey)) {

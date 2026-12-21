@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { detectDeviceIntelligence, DeviceTelemetry } from '@/lib/deviceIntelligence';
 
 // In-Memory Lead Telemetry Store (Ready for DB Logging)
-let VISITOR_TELEMETRY_LOGS: DeviceTelemetry[] = [
+const VISITOR_TELEMETRY_LOGS: DeviceTelemetry[] = [
   {
     deviceType: 'mobile',
     model: 'iPhone Pro Max / Plus Series',
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         ? 'عميل مستهدف بقوة للفيلات والتاون هاوس في التجمع والزايد (High Net Worth)'
         : 'عميل مستهدف للشقق وأنظمة السداد الممتدة'
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

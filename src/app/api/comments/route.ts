@@ -15,8 +15,8 @@ export async function POST(req: NextRequest) {
 
     // AI logic to analyze comment intent
     const textLower = (commentText || '').toLowerCase();
-    let isPricingInquiry = textLower.includes('سعر') || textLower.includes('كام') || textLower.includes('بكم') || textLower.includes('price');
-    let isDetailsInquiry = textLower.includes('مقاس') || textLower.includes('خامة') || textLower.includes('متاح') || textLower.includes('تفاصيل');
+    const isPricingInquiry = textLower.includes('سعر') || textLower.includes('كام') || textLower.includes('بكم') || textLower.includes('price');
+    const isDetailsInquiry = textLower.includes('مقاس') || textLower.includes('خامة') || textLower.includes('متاح') || textLower.includes('تفاصيل');
 
     // 1. Generate immediate public reply
     let publicReply = `أهلاً بيك يا ${userName}! 🌸 بعتنالك كل التفاصيل وصور المقاسات في رسالة خاصة (DM) فوراً، شيك على الرسايل ✨`;
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
         inboxChannel: platform
       }
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

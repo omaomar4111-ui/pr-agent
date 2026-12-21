@@ -26,8 +26,8 @@ export async function GET(request: Request) {
     ];
 
     return NextResponse.json({ success: true, members: fallbackMembers });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -74,8 +74,8 @@ export async function POST(request: Request) {
       message: 'تم إرسال الدعوة بنجاح',
       member: newMember
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -148,8 +148,8 @@ export async function PATCH(request: NextRequest) {
       message: 'تم تحديث رتبة العضو بنجاح (Local Mode)',
       member: { id: memberId, role: newRole }
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -215,7 +215,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, message: 'تم إزالة العضو بنجاح (Local Mode)' });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

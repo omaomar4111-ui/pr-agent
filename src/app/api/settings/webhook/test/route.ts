@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         clearTimeout(timeoutId);
         deliveryStatus = res.ok ? 'delivered' : 'failed_http';
         statusCode = res.status;
-      } catch (err: any) {
+      } catch (err: unknown) {
         deliveryStatus = 'network_error';
         statusCode = 502;
       }
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       httpStatus: statusCode,
       dispatchedEvent: testEvent
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     const tenantId = searchParams.get('tenantId') || 'default-tenant';
 
     // Default mock stats if database is initializing or empty
-    let stats = {
+    const stats = {
       todayRevenue: 28450,
       monthlyRevenue: 412900,
       totalOrders: 142,
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
       }
     ];
 
-    let pendingInstaPay = [
+    const pendingInstaPay = [
       {
         id: "IPAY-441",
         customer: "محمد الشناوي",
@@ -99,7 +99,7 @@ export async function GET(request: Request) {
           .order('created_at', { ascending: false });
 
         if (!ordersErr && dbOrders && dbOrders.length > 0) {
-          recentOrders = dbOrders.map((o: any) => ({
+          recentOrders = dbOrders.map((o) => ({
             id: o.order_number || o.id,
             customer: o.customer_name || 'عميل',
             phone: o.customer_phone || '-',
@@ -111,9 +111,9 @@ export async function GET(request: Request) {
             date: new Date(o.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
           }));
 
-          const confirmed = dbOrders.filter((o: any) => o.status === 'confirmed').length;
-          const pending = dbOrders.filter((o: any) => o.status === 'pending_payment' || o.status === 'pending').length;
-          const totalRev = dbOrders.reduce((acc: number, curr: any) => acc + (Number(curr.total_amount) || 0), 0);
+          const confirmed = dbOrders.filter((o) => o.status === 'confirmed').length;
+          const pending = dbOrders.filter((o) => o.status === 'pending_payment' || o.status === 'pending').length;
+          const totalRev = dbOrders.reduce((acc: number, curr) => acc + (Number(curr.total_amount) || 0), 0);
 
           stats.totalOrders = dbOrders.length;
           stats.pendingOrders = pending;
@@ -136,7 +136,7 @@ export async function GET(request: Request) {
         { name: "Web Chat Widget", active: true, conversations: 0, status: "standby" }
       ]
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

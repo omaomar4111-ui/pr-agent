@@ -45,9 +45,9 @@ export async function PATCH(request: Request) {
       message: 'تم تحديث الملف الشخصي بنجاح',
       profile: { name, email, phone, avatarUrl }
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { success: false, error: error.message || 'خطأ أثناء تحديث الملف الشخصي' },
+      { success: false, error: (error as Error).message || 'خطأ أثناء تحديث الملف الشخصي' },
       { status: 500 }
     );
   }

@@ -32,8 +32,8 @@ export async function POST(req: NextRequest) {
       apiKey: newApiKey,
       maskedKey: `${newApiKey.slice(0, 10)}************************${newApiKey.slice(-4)}`,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error regenerating API key:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
 }

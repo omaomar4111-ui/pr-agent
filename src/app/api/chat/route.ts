@@ -168,7 +168,7 @@ ${activeAgent.system_prompt}
       timestamp: new Date().toISOString()
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json({
       reply: 'يا فندم أهلاً بك! تم تحويل استفسارك لمسؤول القسم وهيتابع معاك فوراً.',
       source: 'SAFETY_FALLBACK',

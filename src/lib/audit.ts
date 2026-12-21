@@ -6,7 +6,7 @@ export interface AuditLogInput {
   action: string;
   resourceType?: "client" | "attachment" | "session" | "plan" | "system";
   resourceId?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   ip?: string;
   userAgent?: string;
 }
@@ -14,7 +14,7 @@ export interface AuditLogInput {
 /**
  * Sanitizes metadata to strictly ensure NO plain OTP codes or full phone numbers are logged.
  */
-function sanitizeMetadata(metadata?: Record<string, any>): Record<string, any> {
+function sanitizeMetadata(metadata?: Record<string, unknown>): Record<string, unknown> {
   if (!metadata) return {};
   const clean = { ...metadata };
 

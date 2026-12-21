@@ -25,6 +25,6 @@ function getAdminClient(): SupabaseClient {
 export const supabaseAdmin = new Proxy({} as SupabaseClient, {
   get(_target, prop) {
     const client = getAdminClient();
-    return (client as any)[prop];
+    return (client as unknown as Record<string | symbol, unknown>)[prop];
   },
 });
