@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { deductCredits } from '@/lib/creditLedger';
+import { reserveCredits, commitCredits } from '@/lib/creditLedger';
 
 export interface PaymentVerificationResult {
   isValid: boolean;
@@ -131,14 +131,13 @@ export async function POST(req: NextRequest) {
       .eq('slug', tenantSlug)
       .maybeSingle();
 
-    const tenantId = tenant?.id || tenantSlug || 'default-tenant';
-
-    const creditDeduction = await deductCredits(
-      tenantId,
-      2, // Vision OCR verification costs 2 Credits
-      'vision_ocr_verify',
-      `ocr-${orderId || 'adhoc'}-${Date.now()}`
-    );
+    const reservationId = `ocr:${orderId || 'adhoc'}:${verification.transactionReference || Date.now()}`;
+    const creditDeduction = tenant?.id
+      ? await reserveCredits(tenant.id, 2, 'vision_ocr_verify', reservationId)
+      : { ok: false, balance: 0, error: 'no_subscription' as const };
+    if (creditDeduction.ok) {
+      await commitCredits(reservationId);
+    }
 
     // 3. Anti-Replay Duplicate Reference Check (Fraud Protection)
     const ref = verification.transactionReference;
@@ -210,8 +209,8 @@ export async function POST(req: NextRequest) {
       payment: savedPayment,
       order_updated: orderUpdated,
       credits: {
-        remaining: creditDeduction.remainingCredits,
-        deducted: creditDeduction.deductedAmount
+        remaining: creditDeduction.balance,
+        deducted: creditDeduction.ok ? 2 : 0
       }
     });
 
