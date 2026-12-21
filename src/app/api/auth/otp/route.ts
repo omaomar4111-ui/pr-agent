@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac, randomInt } from "crypto";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
+import { rateLimit } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
 import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { signupMerchant, type SignupClient } from "@/lib/auth/signup";
@@ -82,6 +83,9 @@ async function sendSmsViaUnifonic(phone: string, code: string): Promise<{ succes
  */
 export async function POST(req: Request) {
   try {
+    // Auth endpoint: fail CLOSED if the shared limiter store is unavailable.
+    const limited = await rateLimit(req, { route: "auth.otp.send", max: 10, windowSeconds: 3600, failMode: "closed" });
+    if (limited) return limited;
     const { email, phone } = await req.json();
     const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
 
@@ -245,6 +249,8 @@ export async function POST(req: Request) {
  */
 export async function PUT(req: Request) {
   try {
+    const limited = await rateLimit(req, { route: "auth.otp.verify", max: 20, windowSeconds: 900, failMode: "closed" });
+    if (limited) return limited;
     const { email, phone, code } = await req.json();
     const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
 

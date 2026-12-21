@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rateLimit';
 
 // Telegram Webhook Handler
 export async function POST(req: NextRequest) {
   try {
+    // Unsigned public route: fail open if the limiter store is down.
+    const limited = await rateLimit(req, { route: 'webhook.telegram', max: 60, windowSeconds: 60, failMode: 'open' });
+    if (limited) return limited;
     const update = await req.json();
     console.log('[Telegram Update Received]:', update);
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rateLimit';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
 
 /**
@@ -13,6 +14,9 @@ const CHATWOOT_BOT_TOKEN = process.env.CHATWOOT_API_TOKEN || '';
 
 export async function POST(req: NextRequest) {
   try {
+    // Unsigned public route: fail open if the limiter store is down.
+    const limited = await rateLimit(req, { route: 'webhook.chatwoot', max: 60, windowSeconds: 60, failMode: 'open' });
+    if (limited) return limited;
     const payload = await req.json();
     const event = payload.event;
 
