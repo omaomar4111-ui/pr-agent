@@ -10,12 +10,13 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 M0-T08 is now unblocked: dev Supabase project `pr-agent-dev` EXISTS and is healthy (found 2026-12-21). Dev already has 9 migrations applied; 4 of them (reconcile_credits_and_core, channel_connections, tenant_settings, credits_trial_and_search_path) are NOT in the repo. M0-T08 = bring those SQL files into supabase/migrations, add schema test + seed, dev only. Prod project does not exist yet (not needed yet).
 
 ## Run lock
-RUN LOCK: 2026-12-21T06:10Z
+RUN LOCK: none
 
 ## Open PRs
-none
+#20 agent/M2-T02 (RLS): rebased on main 06:15Z, CI green, tests 144 pass, check:rls OK. NOT merged: applying the migration to dev (pr-agent-dev) was blocked (Supabase tool asked for confirmation, nobody answered). Next run: re-try apply on dev, run 2-tenant isolation test, then squash-merge.
 
 ## Waiting on Omar
+- 2026-12-21 06:15Z: apply of 20261225_rls_policies to dev was blocked by a confirmation prompt (contains DROP POLICY). Omar: approve it when the prompt shows, or apply it himself.
 - M0-T01 make the repo private. **NOT DONE.** (I tried 2026-12-21: the proxy blocks repo-settings writes, so Omar must do it in GitHub Settings.) Omar chose to start on a PUBLIC repo (2026-12-20 23:37). Therefore: zero security details, zero secret values, zero merchant data anywhere in the repo, PRs and reports-in-repo. Security findings go only to Omar's daily report message. Remind Omar once per report until it is private.
 - M0-T02 dev project done; prod project later; check Vercel env points Preview to dev
 - M0-T03 start Meta Business verification + Meta app + Tech Provider (longest lead time)
