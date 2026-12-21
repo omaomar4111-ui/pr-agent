@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:core": "vitest run tests/e2e/core-loop.test.ts",
+    "load:core": "vitest run --config vitest.load.config.ts",
     "check:rls": "node scripts/check-rls.mjs",
     "check:mocks": "node scripts/check-no-mocks.mjs"
   },
