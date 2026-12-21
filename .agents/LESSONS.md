@@ -20,3 +20,4 @@
 - When a PR is based on old main and CI is red from already-fixed code, rebase and force-with-lease the agent branch before judging it — run 2.
 - When a task is marked done, re-run its AC command on main (M0-T10 left 20 lint errors) — run 2.
 - Chatwoot webhook still calls /api/chat; replace with processInbound in M1-T04 — run 2.
+- Reports to Omar: always Egyptian colloquial Arabic, explained like to a small child (short simple sentences, no jargon, numbered next steps) — Omar, 2026-12-21.
