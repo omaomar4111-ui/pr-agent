@@ -15,7 +15,7 @@ RUN LOCK: none
 ## Open PRs
 #22 M2-T05 (billing panel): CI green, NOT self-merged (billing gate) - needs Omar review; admin_grant already applied on dev, call-twice test still to do.
 #26 M3-T01 error tracking (draft): migration app_errors NOT applied on dev (Supabase prompt unanswered). Merge after dev apply + check.
-#27 M3-T05 UI perf guard (draft): wait CI/Vercel green, then self-merge ok.
+#27 M3-T05 MERGED 16:20Z (squash, all gates green).
 Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inbox, rate_limit_hit. Not applied: outbox_cron, app_errors.
 
 ## Waiting on Omar
