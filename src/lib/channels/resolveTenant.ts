@@ -1,16 +1,9 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { decryptSecret } from '@/lib/crypto';
 
-export type ProviderKind = 'cloud_api' | 'evolution';
+import type { ProviderKind, ChannelConnection } from './types';
 
-export interface ChannelConnection {
-  id: string;
-  tenantId: string;
-  provider: ProviderKind;
-  externalId: string;
-  credentials: Record<string, string>;
-  status: 'pending' | 'active' | 'disconnected';
-}
+export type { ProviderKind, ChannelConnection };
 
 /** Tenant identity for webhooks comes only from here; unknown -> null (caller drops). */
 export async function resolveChannelConnection(
