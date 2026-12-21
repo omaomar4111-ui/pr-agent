@@ -2,6 +2,8 @@ import { supabaseAdmin } from '@/lib/supabaseClient';
 import { resolveChannelConnection } from '@/lib/channels/resolveTenant';
 import { isMessageSafe } from '@/lib/moderation';
 import { generateReply } from '@/lib/ai/generateReply';
+import { isOptOutText, applyOptOut } from '@/lib/outbox/optOut';
+import { releaseCredits } from '@/lib/creditLedger';
 import type { InboundMessage, ProviderKind, ChannelConnection } from '@/lib/channels/types';
 
 export type ProcessInboundResult = { accepted: number; duplicates: number; dropped: number };
@@ -21,6 +23,8 @@ export interface InboundDeps {
   client: any;
   resolve: (provider: ProviderKind, externalId: string) => Promise<ChannelConnection | null>;
   enqueueReply: EnqueueReply;
+  /** Marks the customer opted out and cancels their pending outbox rows. */
+  optOut?: (customerId: string) => Promise<void>;
 }
 
 /** Default until generateReply (M1-T07) is wired in. Logs nothing sensitive. */
@@ -116,6 +120,12 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
         .update({ last_message_at: new Date().toISOString(), ...(m.kind === 'text' ? {} : { needs_human: true }) })
         .eq('id', conversationId);
       if (upd.error) fail('conversation update', upd.error);
+
+      if (m.kind === 'text' && m.text && isOptOutText(m.text)) {
+        const optOut = deps.optOut ?? ((id: string) => applyOptOut(deps.client, id, releaseCredits));
+        await optOut(cust.data.id);
+        continue; // a stop word is never answered
+      }
 
       if (m.kind === 'text') {
         await deps.enqueueReply({ tenantId: conn.tenantId, conversationId, messageId: ins.data.id });

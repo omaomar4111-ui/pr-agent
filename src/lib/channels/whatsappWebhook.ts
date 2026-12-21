@@ -1,11 +1,15 @@
 import { cloudApiProvider } from './cloudApi';
 import type { ChannelProvider } from './types';
+import { after } from 'next/server';
+import { drainOutbox } from '@/lib/outbox/drain';
 import type { ProcessInboundFn } from '@/lib/inbound/processInbound';
 
 export interface WebhookDeps {
   provider: ChannelProvider;
   processInbound: ProcessInboundFn;
   verifyToken: () => string | undefined;
+  /** Runs after the response is sent: drains the outbox right away for a short reply time. */
+  afterProcess?: () => void;
 }
 
 export function handleVerify(req: Request, deps: Pick<WebhookDeps, 'verifyToken'>): Response {
@@ -28,6 +32,7 @@ export async function handleInbound(req: Request, deps: WebhookDeps): Promise<Re
   if (messages.length > 0) {
     try {
       await deps.processInbound(deps.provider.kind, messages);
+      deps.afterProcess?.();
     } catch (e) {
       console.error('processInbound failed', (e as Error).message);
       return new Response('error', { status: 500 }); // let Meta retry; processing is idempotent
@@ -40,4 +45,7 @@ export const defaultDeps = (processInbound: ProcessInboundFn): WebhookDeps => ({
   provider: cloudApiProvider,
   processInbound,
   verifyToken: () => process.env.META_VERIFY_TOKEN,
+  afterProcess: () => after(async () => {
+    try { await drainOutbox({ limit: 10 }); } catch { console.error('after drain failed'); }
+  }),
 });
