@@ -10,12 +10,13 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 M0-T08 is now unblocked: dev Supabase project `pr-agent-dev` EXISTS and is healthy (found 2026-12-21). Dev already has 9 migrations applied; 4 of them (reconcile_credits_and_core, channel_connections, tenant_settings, credits_trial_and_search_path) are NOT in the repo. M0-T08 = bring those SQL files into supabase/migrations, add schema test + seed, dev only. Prod project does not exist yet (not needed yet).
 
 ## Run lock
-RUN LOCK: 2026-12-21T09:08Z
+RUN LOCK: none
 
 ## Open PRs
 #20 agent/M2-T02 (RLS): rebased on main 06:15Z, CI green, tests 144 pass, check:rls OK. NOT merged: applying the migration to dev (pr-agent-dev) was blocked (Supabase tool asked for confirmation, nobody answered). Next run: re-try apply on dev, run 2-tenant isolation test, then squash-merge.
 
 ## Waiting on Omar
+- 2026-12-21 09:10Z: 3rd try to apply 20261225_rls_policies to dev timed out on the Supabase confirmation prompt (180s, no answer). I stopped; no more tries until Omar answers the prompt or applies it. All tasks that need RLS or DB changes (M2-T02 merge, M1-T11, M2-T03) wait on this. Not re-dispatching M2-T04/T05 (push was blocked before).
 - 2026-12-21 07:30Z: (a) applying 20261225_rls_policies to dev asked a question again, no answer, timed out. (b) pushing agent/M2-T04 and agent/M2-T05 and opening their PRs was blocked by the auto-mode classifier. Both branches were built (tests green) but live only in a cloud worktree and will be lost; next run re-dispatches them (cards in PLAN, notes in .agents/agents) unless Omar unblocks pushing. M2-T04 breaks frontend calls (501 stubs), M2-T05 is billing: both need Omar review, not self-merge.
 - 2026-12-21 06:15Z: apply of 20261225_rls_policies to dev was blocked by a confirmation prompt (contains DROP POLICY). Omar: approve it when the prompt shows, or apply it himself.
 - M0-T01 make the repo private. **NOT DONE.** (I tried 2026-12-21: the proxy blocks repo-settings writes, so Omar must do it in GitHub Settings.) Omar chose to start on a PUBLIC repo (2026-12-20 23:37). Therefore: zero security details, zero secret values, zero merchant data anywhere in the repo, PRs and reports-in-repo. Security findings go only to Omar's daily report message. Remind Omar once per report until it is private.
