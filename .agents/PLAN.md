@@ -157,7 +157,7 @@ releaseCredits(reservationId: string, reason: string): Promise<void>
 **AC:** المنتجات والأسعار القديمة الثابتة اتشالت من الكود.
 
 ### M1-T07 — (agent) `generateReply`
-**Depends:** M1-T04,05,06. **Files:** Create: `src/lib/ai/generateReply.ts`; Test: `tests/db/generateReply.test.ts` (مع LLM مموّه).
+**Depends:** M1-T04,05,06. **(Ops 2026-12-21: T07 now also owns the `outbox` table migration + `claim_outbox_batch` + `customers.opted_out` from T08, to break the T07/T08 cycle; T08 keeps drain/cron/opt-out logic.)** **Files:** Create: `src/lib/ai/generateReply.ts`, migration (outbox); Test: `tests/db/generateReply.test.ts` (مع LLM مموّه).
 **Interfaces — Produces:** `generateReply(conversationId: string, triggerMessageId: string): Promise<{ status: 'queued'|'handoff'|'no_credits'|'skipped' }>`
 الخطوات: تخطي لو `ai_enabled=false` أو الرسالة مردودة قبل كده ← `reserveCredits` (`reservationId = reply:<triggerMessageId>`) ← LLM ← في **transaction واحدة** insert رسالة outbound بحالة `queued` + صف `outbox` ← الـ commit بيحصل بعد نجاح الإرسال (M1-T08). لو الـ LLM فشل: `releaseCredits` + `needs_human` + رسالة تحويل ثابتة مرة واحدة.
 - [ ] اختبارات: نفس `triggerMessageId` مرتين ← رد واحد؛ LLM بيرمي ← الرصيد رجع و`status:'handoff'`؛ رصيد صفر ← `no_credits` ومفيش outbox.

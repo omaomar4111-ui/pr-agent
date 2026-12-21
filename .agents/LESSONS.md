@@ -24,3 +24,4 @@
 
 - 2026-12-21 Plan edit (Ops, delegated): added M0-T11 (remove 3 legacy coach-pr migrations). Omar: proceed on plan without waiting for per-step approval (dev Supabase only; no prod).
 - When I need something on Omar's computer or accounts, put it in a 'محتاج من جهازك' section with a ready-to-paste Claude Code prompt (no secret values); never hunt for secrets myself — Omar, 2026-12-21.
+- 2026-12-21 Plan edit (Ops): outbox migration moved from M1-T08 to M1-T07 (T07 needs the table; T08 depended on T07).
