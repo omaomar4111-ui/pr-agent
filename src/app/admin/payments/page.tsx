@@ -36,7 +36,7 @@ export default function AdminPaymentsPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // One key per form attempt: a double click or retry re-sends the same key (server ignores repeats).
-  const keyRef = useRef(newKey());
+  const keyRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,7 +71,7 @@ export default function AdminPaymentsPage() {
           extendDays: extendDays === "" ? null : Number(extendDays),
           plan: plan || null,
           note,
-          idempotencyKey: keyRef.current,
+          idempotencyKey: (keyRef.current ??= newKey()),
         }),
       });
       const j = await res.json();
@@ -86,7 +86,7 @@ export default function AdminPaymentsPage() {
         setTenants((list) =>
           list.map((t) => (t.id === tenantId ? { ...t, credits_balance: j.creditsBalance, current_period_end: j.currentPeriodEnd } : t)),
         );
-        keyRef.current = newKey();
+        keyRef.current = null;
         setAmount("");
         setExtendDays("");
         setNote("");
