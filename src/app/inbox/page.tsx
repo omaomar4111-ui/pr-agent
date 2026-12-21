@@ -1,32 +1,19 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import { 
   Bot, 
   Send, 
   Sparkles, 
-  Phone, 
   User, 
-  UserCheck, 
   Search, 
-  Check, 
   CheckCheck, 
-  Paperclip, 
-  Smile, 
   Truck, 
-  ExternalLink,
-  ChevronLeft,
   Headphones,
   Zap,
-  Tag,
   Clock,
   ShieldAlert,
-  ArrowRight,
-  ListPlus,
   PlayCircle,
-  FileCheck2,
   ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
