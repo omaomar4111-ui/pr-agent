@@ -7,6 +7,7 @@
 - 2026-12-20: Temporal is not adopted. Postgres + outbox covers the Core Loop; revisit only with a measured reason.
 - 2026-12-20: Instagram is out of the launch scope; hide it behind `FEATURE_INSTAGRAM=false`.
 - 2026-12-21: Omar delegated pushing, opening PRs and merging to the coordinator. Merge only approved-plan tasks with reviewed diff, Vercel preview success, clean mergeable state, typecheck and tests green; never prod migrations; once a real merchant is live, merges changing live behavior need Omar first.
+- 2026-12-21: fleet runs every 3h (not daily) so work never stops; idle runs exit silently; one daily report plus immediate messages on decisions/blockers/merges. Memory is in-repo files only (STATE, LESSONS, CONTEXT, .agents/agents/*), never chat history. No third-party memory/token tools without measured justification and Omar's approval.
 
 ## Rules learned (format: when X, do Y — source)
 - When writing Next.js code, read the local docs in `node_modules/next/dist/docs/` first — repo AGENTS.md.
