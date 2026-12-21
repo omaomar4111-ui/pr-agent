@@ -254,10 +254,10 @@ export default function MerchantDashboard() {
             </div>
           </div>
           <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-indigo-400">
-            {data?.stats?.aiHandledRate || 94.2}%
+            {data?.stats?.aiHandledRate != null ? `${data.stats.aiHandledRate}%` : '—'}
           </div>
           <div className="text-[11px] text-slate-400 mt-2">
-            متوسط سرعة الرد: 1.8 ثانية
+            يُحسب من المحادثات الفعلية
           </div>
         </GlowingSpotlightCard>
       </div>

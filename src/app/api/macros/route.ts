@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { readTenantSettings } from '@/lib/tenantSettings';
 
 export interface MacroItem {
   id: string;
@@ -10,79 +12,52 @@ export interface MacroItem {
     changeStatus?: 'open' | 'pending' | 'resolved';
     assignAgent?: string;
     sendReply?: string;
-    generateAWB?: boolean;
   };
 }
 
-const mockMacros: MacroItem[] = [
-  {
-    id: "macro-1",
-    name: "اعتماد الأوردر وتصدير البوليصة فوراً",
-    description: "يقوم بتغيير حالة المحادثة لمؤكد، وتوليد بوليصة شحن بوسطة، وإشعار العميل برسالة تأكيد.",
-    actions: {
-      addTag: "Order_Confirmed",
-      changeStatus: "pending",
-      generateAWB: true,
-      sendReply: "تم تأكيد طلبك بنجاح وجاري تسليمه لشركة الشحن! رقم التتبع سيصلك في رسالة نصية."
-    }
-  },
-  {
-    id: "macro-2",
-    name: "تحويل لاسترجاع السلة (Cart Recovery Drip)",
-    description: "إرسال كوبون خصم 10% وتحديد المحادثة للمتابعة بعد ساعتين.",
-    actions: {
-      addTag: "Abandoned_Cart",
-      changeStatus: "open",
-      sendReply: "لاحظنا أنك لم تكمل الطلب! احصل على كود خصم PR10 الآن صالح لمدة ساعتين فقط."
-    }
-  },
-  {
-    id: "macro-3",
-    name: "إغلاق المحادثة كطلب مكتمل (Resolve & CSAT)",
-    description: "تحديد المحادثة كمنتهية وإرسال استبيان تقييم الخدمة للعميل.",
-    actions: {
-      addTag: "Completed_Order",
-      changeStatus: "resolved",
-      sendReply: "شكراً لتسوقك معنا! نرجو تقييم تجربتك معنا من 1 إلى 5 نجوم لمساعدتنا في تطوير الخدمة."
-    }
-  }
-];
+const STATUS_IN: Record<string, string> = { open: 'open', pending: 'pending_payment', resolved: 'closed' };
 
-export async function GET(req: NextRequest) {
+async function tenantMacros(tenantId: string): Promise<MacroItem[]> {
+  const settings = await readTenantSettings(tenantId);
+  return Array.isArray(settings.macros) ? (settings.macros as MacroItem[]) : [];
+}
+
+// Macros are defined per tenant in tenants.settings.macros (no hard-coded samples).
+export async function GET() {
   try {
-    return NextResponse.json({ success: true, macros: mockMacros });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    return NextResponse.json({ success: true, macros: await tenantMacros(ctx.tenantId) });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { macroId, conversationId } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
 
-    const macro = mockMacros.find((m) => m.id === macroId);
-    if (!macro) {
-      return NextResponse.json({ error: "Macro not found" }, { status: 404 });
-    }
+    const { macroId, conversationId } = await req.json();
+    const macro = (await tenantMacros(ctx.tenantId)).find((m) => m.id === macroId);
+    if (!macro) return NextResponse.json({ success: false, error: 'macro_not_found' }, { status: 404 });
 
-    // Execute macro actions in database
-    if (isSupabaseConfigured() && conversationId) {
-      if (macro.actions.changeStatus) {
-        await supabaseAdmin
+    if (macro.actions.changeStatus && conversationId) {
+      const status = STATUS_IN[macro.actions.changeStatus];
+      if (status) {
+        const { data, error } = await supabaseAdmin
           .from('conversations')
-          .update({ status: macro.actions.changeStatus })
-          .eq('id', conversationId);
+          .update({ status })
+          .eq('id', conversationId)
+          .eq('tenant_id', ctx.tenantId)
+          .select('id');
+        if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+        if (!data || data.length === 0) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
       }
     }
-
-    return NextResponse.json({
-      success: true,
-      executedMacro: macro.name,
-      appliedActions: macro.actions,
-      message: `تم تنفيذ ماكرو: "${macro.name}" بنجاح!`
-    });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    return NextResponse.json({ success: true, executedMacro: macro.name, appliedActions: macro.actions });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

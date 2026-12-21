@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabaseClient";
 import { LLMRouter } from "@/lib/llmRouter";
 import { moderateMessage } from "@/lib/aiModerator";
+import { instagramEnabled } from "@/lib/features";
 import { handleInstagramComment } from "@/lib/instagramAutomation";
 import { AGENTS } from "@/data/agents";
 
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     for (const entry of json.entry || []) {
       // Instagram comments
-      if (object === "instagram" && entry.changes) {
+      if (instagramEnabled() && object === "instagram" && entry.changes) {
         for (const change of entry.changes) {
           if (change.field === "comments") {
             const c = change.value;

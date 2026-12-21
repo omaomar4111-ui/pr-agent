@@ -1,221 +1,127 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import type { TenantContext } from '@/lib/auth/getTenantContext';
 
-export async function GET(request: Request) {
+const ROLES = ['owner', 'admin', 'agent', 'viewer'];
+const canManage = (ctx: TenantContext) => ctx.role === 'owner' || ctx.role === 'admin';
+
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get('tenantId') || 'default-tenant';
-
-    if (isSupabaseConfigured()) {
-      const { data: members, error } = await supabaseAdmin
-        .from('team_members')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false });
-
-      if (!error && members && members.length > 0) {
-        return NextResponse.json({ success: true, members });
-      }
-    }
-
-    // Default mock response when DB not populated yet
-    const fallbackMembers = [
-      { id: '1', email: 'owner@brandstore.com', role: 'owner', status: 'active', created_at: new Date().toISOString() },
-      { id: '2', email: 'support@brandstore.com', role: 'agent', status: 'active', created_at: new Date().toISOString() },
-      { id: '3', email: 'audit@brandstore.com', role: 'viewer', status: 'pending', created_at: new Date().toISOString() },
-    ];
-
-    return NextResponse.json({ success: true, members: fallbackMembers });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    const { data, error } = await supabaseAdmin
+      .from('team_members')
+      .select('*')
+      .eq('tenant_id', ctx.tenantId)
+      .order('created_at', { ascending: false });
+    if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, members: data ?? [] });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { email, role, tenantId } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (!canManage(ctx)) return forbidden();
 
-    if (!email) {
-      return NextResponse.json({ success: false, error: 'البريد الإلكتروني مطلوب' }, { status: 400 });
-    }
-
-    const targetTenantId = tenantId || 'default-tenant';
+    const { email, role } = await request.json();
     const targetRole = role || 'agent';
-
-    let newMember = {
-      id: `tm-${Date.now()}`,
-      tenant_id: targetTenantId,
-      email,
-      role: targetRole,
-      status: 'pending',
-      created_at: new Date().toISOString()
-    };
-
-    if (isSupabaseConfigured()) {
-      const { data, error } = await supabaseAdmin
-        .from('team_members')
-        .insert({
-          tenant_id: targetTenantId,
-          email,
-          role: targetRole,
-          status: 'pending'
-        })
-        .select()
-        .single();
-
-      if (!error && data) {
-        newMember = data;
-      }
+    if (typeof email !== 'string' || !email.trim() || !ROLES.includes(targetRole)) {
+      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
     }
+    if (targetRole === 'owner' && ctx.role !== 'owner') return forbidden();
 
-    return NextResponse.json({
-      success: true,
-      message: 'تم إرسال الدعوة بنجاح',
-      member: newMember
-    });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const { data, error } = await supabaseAdmin
+      .from('team_members')
+      .insert({ tenant_id: ctx.tenantId, email: email.trim().toLowerCase(), role: targetRole, status: 'pending' })
+      .select()
+      .single();
+    if (error || !data) return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, message: 'تم تسجيل الدعوة', member: data });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
-/**
- * P0 Security Fix: Last Owner Protection on Member Role Changes
- * Prevents downgrading the only active Owner of a tenant.
- */
+async function activeOwnerCount(tenantId: string): Promise<number | null> {
+  const { count, error } = await supabaseAdmin
+    .from('team_members')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .eq('role', 'owner')
+    .eq('status', 'active');
+  return error ? null : count ?? 0;
+}
+
+/** Last-owner protection: the only active owner can neither be demoted nor removed. */
 export async function PATCH(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { memberId, newRole, tenantId } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (!canManage(ctx)) return forbidden();
 
-    if (!memberId || !newRole) {
-      return NextResponse.json({ success: false, error: 'memberId and newRole are required' }, { status: 400 });
+    const { memberId, newRole } = await request.json();
+    if (!memberId || !ROLES.includes(newRole)) {
+      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
     }
+    const { data: member } = await supabaseAdmin
+      .from('team_members')
+      .select('id, role')
+      .eq('id', memberId)
+      .eq('tenant_id', ctx.tenantId)
+      .maybeSingle();
+    if (!member) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
+    if ((member.role === 'owner' || newRole === 'owner') && ctx.role !== 'owner') return forbidden();
 
-    const targetTenantId = tenantId || 'default-tenant';
-
-    if (isSupabaseConfigured() && supabaseAdmin) {
-      // 1. Fetch target member
-      const { data: member, error: memberErr } = await supabaseAdmin
-        .from('team_members')
-        .select('id, role, status, tenant_id')
-        .eq('id', memberId)
-        .eq('tenant_id', targetTenantId)
-        .single();
-
-      if (memberErr || !member) {
-        return NextResponse.json({ success: false, error: 'العضو غير موجود' }, { status: 404 });
-      }
-
-      // 2. If currently an owner and changing to a non-owner role, verify active owner count
-      if (member.role === 'owner' && newRole !== 'owner') {
-        const { count, error: countErr } = await supabaseAdmin
-          .from('team_members')
-          .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', targetTenantId)
-          .eq('role', 'owner')
-          .eq('status', 'active');
-
-        if (countErr) {
-          return NextResponse.json({ success: false, error: 'فشل التحقق من أصحاب الحساب' }, { status: 500 });
-        }
-
-        if ((count || 0) <= 1) {
-          return NextResponse.json({
-            success: false,
-            error: 'LAST_OWNER_PROTECTION: لا يمكن تعديل رتبة المالك الأخير للحساب. يجب تعيين مالك آخر أولاً.'
-          }, { status: 409 });
-        }
-      }
-
-      // 3. Update role
-      const { data: updated, error: updateErr } = await supabaseAdmin
-        .from('team_members')
-        .update({ role: newRole })
-        .eq('id', memberId)
-        .select()
-        .single();
-
-      if (updateErr) {
-        return NextResponse.json({ success: false, error: updateErr.message }, { status: 500 });
-      }
-
-      return NextResponse.json({ success: true, member: updated });
+    if (member.role === 'owner' && newRole !== 'owner') {
+      const n = await activeOwnerCount(ctx.tenantId);
+      if (n === null) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+      if (n <= 1) return NextResponse.json({ success: false, error: 'LAST_OWNER_PROTECTION' }, { status: 409 });
     }
-
-    return NextResponse.json({
-      success: true,
-      message: 'تم تحديث رتبة العضو بنجاح (Local Mode)',
-      member: { id: memberId, role: newRole }
-    });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const { data: updated, error } = await supabaseAdmin
+      .from('team_members')
+      .update({ role: newRole })
+      .eq('id', memberId)
+      .eq('tenant_id', ctx.tenantId)
+      .select()
+      .single();
+    if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, member: updated });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
-/**
- * P0 Security Fix: Last Owner Protection on Member Removal
- * Prevents deleting or revoking the only active Owner of a tenant.
- */
 export async function DELETE(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const memberId = searchParams.get('memberId');
-    const tenantId = searchParams.get('tenantId') || 'default-tenant';
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (!canManage(ctx)) return forbidden();
 
-    if (!memberId) {
-      return NextResponse.json({ success: false, error: 'memberId is required' }, { status: 400 });
+    const memberId = new URL(request.url).searchParams.get('memberId');
+    if (!memberId) return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
+
+    const { data: member } = await supabaseAdmin
+      .from('team_members')
+      .select('id, role')
+      .eq('id', memberId)
+      .eq('tenant_id', ctx.tenantId)
+      .maybeSingle();
+    if (!member) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
+    if (member.role === 'owner') {
+      if (ctx.role !== 'owner') return forbidden();
+      const n = await activeOwnerCount(ctx.tenantId);
+      if (n === null) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+      if (n <= 1) return NextResponse.json({ success: false, error: 'LAST_OWNER_PROTECTION' }, { status: 409 });
     }
-
-    if (isSupabaseConfigured() && supabaseAdmin) {
-      // 1. Fetch target member
-      const { data: member, error: memberErr } = await supabaseAdmin
-        .from('team_members')
-        .select('id, role, status, tenant_id')
-        .eq('id', memberId)
-        .eq('tenant_id', tenantId)
-        .single();
-
-      if (memberErr || !member) {
-        return NextResponse.json({ success: false, error: 'العضو غير موجود' }, { status: 404 });
-      }
-
-      // 2. Check if member is an owner
-      if (member.role === 'owner') {
-        const { count, error: countErr } = await supabaseAdmin
-          .from('team_members')
-          .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenantId)
-          .eq('role', 'owner')
-          .eq('status', 'active');
-
-        if (countErr) {
-          return NextResponse.json({ success: false, error: 'فشل فحص الملاك' }, { status: 500 });
-        }
-
-        if ((count || 0) <= 1) {
-          return NextResponse.json({
-            success: false,
-            error: 'LAST_OWNER_PROTECTION: لا يمكن حذف أو إلغاء حساب المالك الأخير للشركة.'
-          }, { status: 409 });
-        }
-      }
-
-      // 3. Delete or revoke member
-      const { error: deleteErr } = await supabaseAdmin
-        .from('team_members')
-        .delete()
-        .eq('id', memberId);
-
-      if (deleteErr) {
-        return NextResponse.json({ success: false, error: deleteErr.message }, { status: 500 });
-      }
-
-      return NextResponse.json({ success: true, message: 'تم إزالة العضو بنجاح' });
-    }
-
-    return NextResponse.json({ success: true, message: 'تم إزالة العضو بنجاح (Local Mode)' });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const { error } = await supabaseAdmin.from('team_members').delete().eq('id', memberId).eq('tenant_id', ctx.tenantId);
+    if (error) return NextResponse.json({ success: false, error: 'delete_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, message: 'تم إزالة العضو بنجاح' });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

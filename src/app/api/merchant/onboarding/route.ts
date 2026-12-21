@@ -1,67 +1,82 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { instagramEnabled } from '@/lib/features';
 
 export interface MerchantOnboardingPayload {
   storeName: string;
-  industry: 'fashion' | 'beauty' | 'electronics' | 'home' | 'food' | 'other';
+  industry: string;
   phoneNumber: string;
   instagramHandle?: string;
-  shippingGovernorates: string[];
-  defaultShippingCost: number;
-  paymentMethods: ('cod' | 'instapay' | 'vodafone_cash' | 'card')[];
+  shippingGovernorates?: string[];
+  defaultShippingCost?: number;
+  paymentMethods?: string[];
   instapayAddress?: string;
-  aiTone: 'friendly_egyptian' | 'formal_arabic' | 'luxury_concierge';
-  autoDispatchShipping: boolean;
-  bostaApiKey?: string;
+  aiTone?: 'friendly_egyptian' | 'formal_arabic' | 'luxury_concierge';
+  autoDispatchShipping?: boolean;
 }
 
+/**
+ * Saves the store profile for the signed-in merchant's tenant. The tenant itself is created at signup
+ * (create_tenant_for_user via src/lib/auth/signup.ts); this route never creates or invents a tenant id.
+ */
 export async function POST(req: NextRequest) {
   try {
-    const body: MerchantOnboardingPayload = await req.json();
-    const { 
-      storeName, 
-      industry, 
-      phoneNumber, 
-      instagramHandle, 
-      shippingGovernorates, 
-      defaultShippingCost, 
-      paymentMethods,
-      instapayAddress,
-      aiTone,
-      autoDispatchShipping,
-      bostaApiKey
-    } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
 
+    const b: MerchantOnboardingPayload = await req.json();
+    const storeName = typeof b.storeName === 'string' ? b.storeName.trim() : '';
+    const phoneNumber = typeof b.phoneNumber === 'string' ? b.phoneNumber.trim() : '';
+    const industry = typeof b.industry === 'string' ? b.industry.trim() : '';
     if (!storeName || !phoneNumber || !industry) {
-      return NextResponse.json({ 
-        error: 'اسم المتجر، رقم الهاتف، والمجال مطلوبين لإتمام إعداد الحساب' 
-      }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'اسم المتجر، رقم الهاتف، والمجال مطلوبين لإتمام إعداد الحساب' },
+        { status: 400 }
+      );
     }
 
-    const tenantId = `TENANT-${Date.now().toString().slice(-6)}`;
-    const apiKey = `pra_live_${Math.random().toString(36).substring(2, 18)}_${Date.now()}`;
+    const tone = b.aiTone ?? 'friendly_egyptian';
+    const methods = Array.isArray(b.paymentMethods) ? b.paymentMethods : [];
+    const rules = `نبرة الرد: ${tone}`;
+    const shippingPolicy =
+      b.defaultShippingCost != null ? `تكلفة الشحن الافتراضية: ${Number(b.defaultShippingCost)} ج.م` : null;
+    const paymentPolicy = [methods.length ? `طرق الدفع: ${methods.join('، ')}` : '', b.instapayAddress ? `إنستاباي: ${b.instapayAddress}` : '']
+      .filter(Boolean)
+      .join(' | ') || null;
 
-    // Return finalized merchant knowledge profile
+    const { error: nameErr } = await supabaseAdmin.from('tenants').update({ name: storeName }).eq('id', ctx.tenantId);
+    if (nameErr) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+
+    const { error } = await supabaseAdmin.from('tenant_settings').upsert(
+      {
+        tenant_id: ctx.tenantId,
+        industry,
+        rules,
+        shipping_policy: shippingPolicy,
+        payment_policy: paymentPolicy,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'tenant_id' }
+    );
+    if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+
+    const handle = instagramEnabled() && b.instagramHandle ? `@${b.instagramHandle.replace('@', '')}` : undefined;
     return NextResponse.json({
       success: true,
-      tenantId,
-      apiKey,
+      tenantId: ctx.tenantId,
       profile: {
         storeName,
         industry,
         phoneNumber,
-        instagramHandle: instagramHandle ? `@${instagramHandle.replace('@', '')}` : undefined,
-        shippingGovernorates: shippingGovernorates || ['القاهرة والجيزة', 'الإسكندرية'],
-        defaultShippingCost: defaultShippingCost || 45,
-        paymentMethods: paymentMethods || ['cod', 'instapay'],
-        instapayAddress: instapayAddress || 'merchant@instapay',
-        aiTone: aiTone || 'friendly_egyptian',
-        autoDispatchShipping: !!autoDispatchShipping,
-        hasBostaIntegration: !!bostaApiKey,
-        createdAt: new Date().toISOString()
+        instagramHandle: handle,
+        instapayAddress: b.instapayAddress ?? '',
+        aiTone: tone,
       },
-      message: 'تم تدريب وتجهيز الإيجنت ببيانات متجرك وقواعد العمل بنجاح!'
+      message: 'تم حفظ بيانات متجرك بنجاح',
     });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

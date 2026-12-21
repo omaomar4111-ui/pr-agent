@@ -1,5 +1,6 @@
 "use client";
 
+import { INSTAGRAM_UI } from "@/lib/features";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
@@ -225,7 +226,7 @@ export default function SettingsPage() {
           payload: {
             sender_id: "test_customer_789",
             sender_name: "كريم يوسف",
-            channel: "instagram",
+            channel: "whatsapp",
             message: "هل الشحن متاح للإسكندرية؟ وكم المصاريف؟"
           }
         })
@@ -541,7 +542,8 @@ export default function SettingsPage() {
                 </button>
               </div>
 
-              {/* Instagram Card */}
+              {/* Instagram Card (FEATURE_INSTAGRAM) */}
+              {INSTAGRAM_UI && (
               <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-4 flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
@@ -574,6 +576,7 @@ export default function SettingsPage() {
                   حفظ إعدادات إنستجرام
                 </button>
               </div>
+              )}
 
               {/* Chatwoot Core Card */}
               <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-4 flex flex-col justify-between">

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { randomUUID } from 'node:crypto';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { readTenantSettings, patchTenantSettings } from '@/lib/tenantSettings';
 
 export interface CannedResponseItem {
   id: string;
@@ -8,74 +10,41 @@ export interface CannedResponseItem {
   category: string;
 }
 
-const mockCannedResponses: CannedResponseItem[] = [
-  {
-    id: "cr-1",
-    shortCode: "/shipping",
-    content: "أهلاً بيك يا فندم! 🌸 متاح الشحن والتوصيل لجميع المحافظات خلال 48 ساعة عمل مع إمكانية المعاينة قبل الاستلام.",
-    category: "شحن وتوصيل"
-  },
-  {
-    id: "cr-2",
-    shortCode: "/instapay",
-    content: "تم التحقق من تحويل إنستاباي بنجاح! الأوردر معتمد الآن ومرفق به بوليصة الشحن مع المندوب.",
-    category: "مدفوعات"
-  },
-  {
-    id: "cr-3",
-    shortCode: "/discount",
-    content: "كوبون الخصم كود: PR10 يمنحك خصم 10% فوري عند إتمام الطلب وتأكيد مقاسك الآن ✨",
-    category: "عروض ترويجية"
-  },
-  {
-    id: "cr-4",
-    shortCode: "/sizes",
-    content: "جدول المقاسات لدينا معتمد 100% قطن مصري: M (65-75 كجم)، L (75-85 كجم)، XL (85-98 كجم)، XXL (98+ كجم). تحب نجهزلك أي مقاس؟",
-    category: "مقاسات"
-  }
-];
-
-export async function GET(req: NextRequest) {
+// Stored per tenant in tenants.settings.canned_responses (no hard-coded samples).
+export async function GET() {
   try {
-    if (isSupabaseConfigured()) {
-      const { data, error } = await supabaseAdmin
-        .from('canned_responses')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data && data.length > 0) {
-        return NextResponse.json({ success: true, cannedResponses: data });
-      }
-    }
-    return NextResponse.json({ success: true, cannedResponses: mockCannedResponses });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    const settings = await readTenantSettings(ctx.tenantId);
+    const list = Array.isArray(settings.canned_responses) ? (settings.canned_responses as CannedResponseItem[]) : [];
+    return NextResponse.json({ success: true, cannedResponses: list });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { shortCode, content, category = "عام" } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
 
-    if (!shortCode || !content) {
-      return NextResponse.json({ error: 'Short code and content are required' }, { status: 400 });
+    const { shortCode, content, category = 'عام' } = await req.json();
+    if (typeof shortCode !== 'string' || typeof content !== 'string' || !shortCode.trim() || !content.trim()) {
+      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
     }
-
-    const newItem: CannedResponseItem = {
-      id: `cr-${Date.now()}`,
+    const item: CannedResponseItem = {
+      id: randomUUID(),
       shortCode: shortCode.startsWith('/') ? shortCode : `/${shortCode}`,
       content,
-      category
+      category: typeof category === 'string' ? category : 'عام',
     };
-
-    if (isSupabaseConfigured()) {
-      await supabaseAdmin.from('canned_responses').insert([newItem]);
-    }
-
-    mockCannedResponses.unshift(newItem);
-    return NextResponse.json({ success: true, cannedResponse: newItem });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const settings = await readTenantSettings(ctx.tenantId);
+    const list = Array.isArray(settings.canned_responses) ? (settings.canned_responses as CannedResponseItem[]) : [];
+    const ok = await patchTenantSettings(ctx.tenantId, { canned_responses: [item, ...list] });
+    if (!ok) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, cannedResponse: item });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

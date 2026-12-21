@@ -1,54 +1,25 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { patchTenantSettings } from '@/lib/tenantSettings';
 
 export async function PATCH(request: Request) {
   try {
-    const body = await request.json();
-    const { name, email, phone, avatarUrl, tenantId } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
 
-    const targetTenantId = tenantId || 'default-tenant';
-
-    if (isSupabaseConfigured()) {
-      const { data: tenant, error: fetchErr } = await supabaseAdmin
-        .from('tenants')
-        .select('settings')
-        .eq('id', targetTenantId)
-        .single();
-
-      const existingSettings = tenant?.settings || {};
-      const updatedSettings = {
-        ...existingSettings,
-        profile: {
-          name,
-          email,
-          phone,
-          avatarUrl,
-          updatedAt: new Date().toISOString()
-        }
-      };
-
-      const { error: updateErr } = await supabaseAdmin
-        .from('tenants')
-        .update({
-          name: name || undefined,
-          settings: updatedSettings
-        })
-        .eq('id', targetTenantId);
-
-      if (updateErr) {
-        console.warn('Profile DB update warning:', updateErr);
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'تم تحديث الملف الشخصي بنجاح',
-      profile: { name, email, phone, avatarUrl }
+    const { name, email, phone, avatarUrl } = await request.json();
+    const ok = await patchTenantSettings(ctx.tenantId, {
+      profile: { name, email, phone, avatarUrl, updatedAt: new Date().toISOString() },
     });
-  } catch (error: unknown) {
-    return NextResponse.json(
-      { success: false, error: (error as Error).message || 'خطأ أثناء تحديث الملف الشخصي' },
-      { status: 500 }
-    );
+    if (!ok) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    if (typeof name === 'string' && name.trim()) {
+      const { error } = await supabaseAdmin.from('tenants').update({ name: name.trim() }).eq('id', ctx.tenantId);
+      if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    }
+    return NextResponse.json({ success: true, message: 'تم تحديث الملف الشخصي بنجاح', profile: { name, email, phone, avatarUrl } });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

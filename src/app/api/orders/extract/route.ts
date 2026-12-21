@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { requireTenant } from '@/lib/auth/requireTenant';
 import { priceItems, matchProduct, type ProductRow } from '@/lib/orders/pricing';
+import { randomInt } from 'node:crypto';
 
 export interface ExtractedOrder {
   customerName?: string;
@@ -122,7 +123,7 @@ ${textToAnalyze}
     }
 
     // 2. Persist in Supabase `orders` table
-    const random4 = Math.floor(1000 + Math.random() * 9000);
+    const random4 = randomInt(1000, 10000);
     const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${random4}`;
 
     // Prices come from the tenant's products table only; unknown product => needs_review.

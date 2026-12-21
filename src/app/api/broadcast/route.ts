@@ -1,47 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
 
 export interface BroadcastPayload {
   campaignName: string;
   channel: 'whatsapp' | 'sms';
   targetAudience: 'abandoned_carts' | 'all_customers' | 'vip_customers';
   messageTemplate: string;
-  includeDiscount: boolean;
-  discountCode?: string;
-  delayHours?: number;
 }
 
+async function audienceSize(tenantId: string, audience: string): Promise<number | null> {
+  if (audience === 'abandoned_carts') {
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .select('customer_id')
+      .eq('tenant_id', tenantId)
+      .in('status', ['new', 'pending_payment']);
+    if (error) return null;
+    return new Set((data ?? []).map((r) => r.customer_id).filter(Boolean)).size;
+  }
+  const { count, error } = await supabaseAdmin
+    .from('customers')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId);
+  return error ? null : count ?? 0;
+}
+
+/**
+ * Real audience size for the signed-in tenant. Sending campaigns is not built yet (it must go through
+ * the outbox, M3), so this answers 501 instead of pretending messages were queued.
+ */
 export async function POST(req: NextRequest) {
   try {
-    const body: BroadcastPayload = await req.json();
-    const { campaignName, channel = 'whatsapp', targetAudience = 'abandoned_carts', messageTemplate, discountCode } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
 
+    const { campaignName, targetAudience = 'abandoned_carts', messageTemplate }: BroadcastPayload = await req.json();
     if (!campaignName || !messageTemplate) {
-      return NextResponse.json({ error: 'Campaign name and message template are required' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
     }
-
-    // Realistic target audience counts
-    const audienceStats = {
-      abandoned_carts: { total: 47, recoverableRevenue: 34500 },
-      all_customers: { total: 312, recoverableRevenue: 180000 },
-      vip_customers: { total: 84, recoverableRevenue: 92000 }
-    }[targetAudience] || { total: 20, recoverableRevenue: 15000 };
-
-    const campaignId = `CAMP-${Date.now().toString().slice(-6)}`;
-
-    return NextResponse.json({
-      success: true,
-      campaignId,
-      campaignName,
-      channel,
-      targetAudience,
-      queuedRecipients: audienceStats.total,
-      potentialRevenue: audienceStats.recoverableRevenue,
-      status: 'scheduled_and_active',
-      scheduleInfo: 'سيتم الإرسال بمعدل ذكي (Rate-Limited) عبر الواتساب لتفادي حظر الأرقام.',
-      previewSample: messageTemplate.replace('{{code}}', discountCode || 'SAVE10').replace('{{name}}', 'محمد')
-    });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const audience = await audienceSize(ctx.tenantId, targetAudience);
+    if (audience === null) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'not_implemented', feature: 'broadcast_send', audienceSize: audience },
+      { status: 501 }
+    );
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

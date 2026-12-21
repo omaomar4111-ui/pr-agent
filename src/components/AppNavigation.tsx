@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { INSTAGRAM_UI } from "@/lib/features";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -116,7 +117,7 @@ export function AppNavigation() {
 
             {/* Desktop Navigation */}
             <nav className="hidden xl:flex items-center gap-1">
-              {navItems.map((item) => {
+              {navItems.filter((item) => INSTAGRAM_UI || item.href !== "/comments").map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <Link
@@ -177,7 +178,7 @@ export function AppNavigation() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="xl:hidden border-b border-white/5 bg-[#0e081c] p-4 space-y-1">
-          {navItems.map((item) => {
+          {navItems.filter((item) => INSTAGRAM_UI || item.href !== "/comments").map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link

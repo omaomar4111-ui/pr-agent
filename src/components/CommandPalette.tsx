@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
+import { INSTAGRAM_UI } from "@/lib/features";
 import {
   Search,
   LayoutDashboard,
@@ -89,6 +90,7 @@ export function CommandPalette() {
                 <span>كتالوج وتدريب الذكاء الاصطناعي</span>
               </Command.Item>
 
+              {INSTAGRAM_UI && (
               <Command.Item
                 onSelect={() => navigateTo("/comments")}
                 className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
@@ -96,6 +98,7 @@ export function CommandPalette() {
                 <MessageCircle size={14} className="text-purple-400" />
                 <span>رد الكومنتات وإرسال الرسائل الخاصة (Comment-to-DM)</span>
               </Command.Item>
+              )}
 
               <Command.Item
                 onSelect={() => navigateTo("/broadcast")}

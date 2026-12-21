@@ -1,5 +1,6 @@
 'use client';
 
+import { INSTAGRAM_UI } from '@/lib/features';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -246,6 +247,7 @@ export default function MerchantOnboardingWizard() {
                       className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
                     />
                   </div>
+                  {INSTAGRAM_UI && (
                   <div>
                     <label className="text-xs font-bold text-gray-300 block mb-2">حساب إنستجرام (اختياري)</label>
                     <input
@@ -256,6 +258,7 @@ export default function MerchantOnboardingWizard() {
                       className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
                     />
                   </div>
+                  )}
                 </div>
               </div>
 
@@ -470,7 +473,7 @@ export default function MerchantOnboardingWizard() {
               <div className="p-4 rounded-2xl bg-black/40 border border-white/10 text-right text-xs space-y-2 max-w-md mx-auto">
                 <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-400">كود المستأجر (Tenant ID):</span>
-                  <span className="font-mono text-purple-300 font-bold">{completedProfile.tenantId || 'TENANT-994201'}</span>
+                  <span className="font-mono text-purple-300 font-bold">{completedProfile.tenantId || ''}</span>
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-400">مجال المتجر:</span>
