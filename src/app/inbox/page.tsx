@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -33,6 +33,17 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { toast } from "@/components/ui/Toast";
 import { soundFX } from "@/lib/soundFX";
+import { supabase } from "@/lib/supabase";
+import {
+  SEND_STATUS_LABEL,
+  statusOf,
+  toInboxMessage,
+  upsertMessage,
+  applyOutbox,
+  type InboxMessage,
+  type MessageRow,
+  type OutboxRow,
+} from "@/lib/inbox/messageStatus";
 
 interface ConversationItem {
   id: string;
@@ -63,122 +74,26 @@ interface Macro {
   actions: { sendReply?: string; changeStatus?: ConversationItem["status"]; addTag?: string };
 }
 
-interface MessageItem {
-  id: string;
-  senderType: "customer" | "human" | "bot";
-  content: string;
-  time: string;
-  read?: boolean;
-}
-
-function createMessageId() {
-  return `m-${Date.now()}`;
-}
-
 export default function SeniorOmnichannelInbox() {
   const [filterTab, setFilterTab] = useState<"all" | "open" | "pending" | "resolved">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeConvId, setActiveConvId] = useState("conv-1");
   const [inputText, setInputText] = useState("");
-  const [isAiTyping, setIsAiTyping] = useState(false);
-  const [isSending, setIsSending] = useState(false);
   const [quickRepliesOpen, setQuickRepliesOpen] = useState(false);
   const [macrosOpen, setMacrosOpen] = useState(false);
   const [cannedList, setCannedList] = useState<CannedResponse[]>([]);
   const [macrosList, setMacrosList] = useState<Macro[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeConvIdRef = useRef("");
 
-  const [conversations, setConversations] = useState<ConversationItem[]>([
-    {
-      id: "conv-1",
-      customerName: "كريم ممدوح (@kareem_style)",
-      phone: "+20 101 234 5678",
-      channel: "instagram",
-      lastMessage: "تمام انا عايز أطلب قطعتين من الهودي الأسود لارج، وحولت 1,300 على إنستاباي",
-      time: "15:42",
-      unread: true,
-      status: "pending",
-      assignedTo: "ai_bot",
-      agentName: "سارة طارق (Sales Closer & OCR)",
-      cartTotal: 1300,
-      items: "هودي أسود أوفر سايز (L) × 2",
-      tags: ["Instagram_DM", "InstaPay_Pending"]
-    },
-    {
-      id: "conv-2",
-      customerName: "نورهان الشريف",
-      phone: "+20 112 987 6543",
-      channel: "whatsapp",
-      lastMessage: "العنوان بالتفصيل: التجمع الخامس، النرجس 2، فيلا 14",
-      time: "14:20",
-      unread: false,
-      status: "open",
-      assignedTo: "human_agent",
-      agentName: "أحمد حسني (Human Specialist)",
-      cartTotal: 850,
-      items: "فستان بيج شتوي (M) × 1",
-      tags: ["WhatsApp", "Address_Verified"]
-    },
-    {
-      id: "conv-3",
-      customerName: "محمد السعيد",
-      phone: "+20 120 445 8899",
-      channel: "whatsapp",
-      lastMessage: "تم استلام البوليصة وشكراً جداً على سرعة الشحن",
-      time: "11:05",
-      unread: false,
-      status: "resolved",
-      assignedTo: "ai_bot",
-      agentName: "PR Sentinel (Auto Pilot)",
-      cartTotal: 750,
-      items: "تيشيرت أبيض أساسي (XL) × 3",
-      tags: ["Delivered", "VIP"]
-    }
-  ]);
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [messages, setMessages] = useState<Record<string, InboxMessage[]>>({});
+  const [activeConvId, setActiveConvId] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [retrying, setRetrying] = useState<Record<string, boolean>>({});
 
-  const [messages, setMessages] = useState<Record<string, MessageItem[]>>({
-    "conv-1": [
-      {
-        id: "m-1",
-        senderType: "customer",
-        content: "السلام عليكم، عاجبني الهودي الأسود الأوفر سايز، هل متاح مقاس L؟",
-        time: "15:35",
-        read: true
-      },
-      {
-        id: "m-2",
-        senderType: "bot",
-        content: "وعليكم السلام يا فندم! 🌸 أهلاً بيك. نعم الهودي الأسود الأوفر سايز متاح حالياً بمقاس L قطن ميلتون معالج 100% بسعر 650 ج.م، والتوصيل متاح خلال 48 ساعة مع كود خصم اليوم للشحن.",
-        time: "15:36",
-        read: true
-      },
-      {
-        id: "m-3",
-        senderType: "customer",
-        content: "تمام انا عايز أطلب قطعتين من الهودي الأسود لارج، وحولت 1,300 على إنستاباي ومرفق الإيصال الآن.",
-        time: "15:42",
-        read: true
-      }
-    ],
-    "conv-2": [
-      {
-        id: "m-201",
-        senderType: "customer",
-        content: "العنوان بالتفصيل: التجمع الخامس، النرجس 2، فيلا 14",
-        time: "14:20",
-        read: true
-      }
-    ],
-    "conv-3": [
-      {
-        id: "m-301",
-        senderType: "customer",
-        content: "تم استلام البوليصة وشكراً جداً على سرعة الشحن",
-        time: "11:05",
-        read: true
-      }
-    ]
-  });
+  useEffect(() => {
+    activeConvIdRef.current = activeConvId;
+  }, [activeConvId]);
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
   const currentMessages = messages[activeConvId] || [];
@@ -200,13 +115,108 @@ export default function SeniorOmnichannelInbox() {
       .catch(() => {});
   }, []);
 
+  const loadConversations = useCallback(async () => {
+    try {
+      const r = await fetch("/api/conversations");
+      const d = await r.json();
+      if (!d?.success) throw new Error("load_failed");
+      setConversations(d.conversations as ConversationItem[]);
+      setLoadError(false);
+      setActiveConvId((cur) => cur || (d.conversations[0]?.id ?? ""));
+    } catch {
+      setLoadError(true);
+    }
+  }, []);
+
+  const loadMessages = useCallback(async (convId: string) => {
+    try {
+      const r = await fetch(`/api/conversations/${convId}/messages`);
+      const d = await r.json();
+      if (!d?.success) return;
+      const ob = new Map<string, { id: string; status: string }>();
+      for (const o of d.outbox as OutboxRow[]) if (o.message_id) ob.set(o.message_id, { id: o.id, status: o.status });
+      setMessages((prev) => ({
+        ...prev,
+        [convId]: (d.messages as MessageRow[]).map((m) => toInboxMessage(m, ob.get(m.id))),
+      }));
+    } catch {
+      /* realtime + next load will catch up */
+    }
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(loadConversations, 0);
+    return () => clearTimeout(t);
+  }, [loadConversations]);
+
+  useEffect(() => {
+    if (!activeConvId) return;
+    const t = setTimeout(() => loadMessages(activeConvId), 0);
+    return () => clearTimeout(t);
+  }, [activeConvId, loadMessages]);
+
+  // Realtime: RLS (M2-T02) limits events to the signed-in user's tenant; we never pass a tenant id.
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.access_token) supabase.realtime.setAuth(data.session.access_token);
+      } catch {
+        /* no session: RLS returns no events */
+      }
+      if (cancelled) return;
+      channel = supabase
+        .channel("inbox-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
+          const row = payload.new as MessageRow;
+          if (!row?.id || !row.conversation_id) return;
+          setMessages((prev) => {
+            if (!prev[row.conversation_id] && row.conversation_id !== activeConvIdRef.current) return prev;
+            return { ...prev, [row.conversation_id]: upsertMessage(prev[row.conversation_id] ?? [], row) };
+          });
+          if (payload.eventType === "INSERT") {
+            if (row.sender_type === "customer") soundFX.playPop();
+            loadConversations();
+          }
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "outbox" }, (payload) => {
+          const row = payload.new as OutboxRow;
+          if (!row?.message_id || !row.conversation_id) return;
+          setMessages((prev) =>
+            prev[row.conversation_id!] ? { ...prev, [row.conversation_id!]: applyOutbox(prev[row.conversation_id!], row) } : prev
+          );
+        })
+        .subscribe();
+    })();
+    return () => {
+      cancelled = true;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [loadConversations]);
+
+  const retryMessage = async (m: InboxMessage) => {
+    if (!m.outboxId || retrying[m.id]) return;
+    setRetrying((p) => ({ ...p, [m.id]: true }));
+    try {
+      const r = await fetch(`/api/outbox/${m.outboxId}/retry`, { method: "POST" });
+      if (!r.ok) throw new Error("retry_failed");
+      toast("success", "تمام، هنحاول نبعت الرسالة تاني");
+    } catch {
+      toast("error", "معرفناش نعيد المحاولة دلوقتي، جرب تاني بعد شوية");
+    } finally {
+      setRetrying((p) => ({ ...p, [m.id]: false }));
+    }
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [currentMessages, isAiTyping]);
+  }, [currentMessages]);
 
   // Toggle Human Handoff vs AI Bot
   const toggleHandoff = () => {
@@ -279,51 +289,11 @@ export default function SeniorOmnichannelInbox() {
     }
   };
 
-  // Send message
+  // Manual composer: there is no human-send API yet (outbox enqueue for agents comes later).
   const handleSendMessage = async (textToSend?: string) => {
     const text = textToSend || inputText;
     if (!text.trim()) return;
-
-    const newMsg: MessageItem = {
-      id: createMessageId(),
-      senderType: activeConv?.assignedTo === "human_agent" ? "human" : "human",
-      content: text,
-      time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
-      read: true
-    };
-
-    setMessages((prev) => ({
-      ...prev,
-      [activeConvId]: [...(prev[activeConvId] || []), newMsg]
-    }));
-    setInputText("");
-    setQuickRepliesOpen(false);
-    soundFX.playSend();
-
-    // If bot is active, trigger AI follow-up
-    if (activeConv?.assignedTo === "ai_bot") {
-      setIsSending(true);
-      setTimeout(() => {
-        setIsSending(false);
-        setIsAiTyping(true);
-
-        setTimeout(() => {
-          setIsAiTyping(false);
-          const botReply: MessageItem = {
-            id: `m-bot-${Date.now()}`,
-            senderType: "bot",
-            content: "تم التحقق من تحويل إنستاباي بنجاح بواسطة Vision OCR! سيتم تجهيز البوليصة للشحن إلى عنوانك فوراً.",
-            time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
-            read: true
-          };
-          setMessages((prev) => ({
-            ...prev,
-            [activeConvId]: [...(prev[activeConvId] || []), botReply]
-          }));
-          soundFX.playSuccess();
-        }, 1200);
-      }, 500);
-    }
+    toast("info", "الرد اليدوي من الشاشة دي لسه مش متاح، الرسالة ما اتبعتتش");
   };
 
   const filteredConversations = conversations.filter((c) => {
@@ -498,6 +468,7 @@ export default function SeniorOmnichannelInbox() {
 
             {currentMessages.map((msg) => {
               const isCustomer = msg.senderType === "customer";
+              const st = statusOf(msg);
               const isBot = msg.senderType === "bot";
               const isHuman = msg.senderType === "human";
 
@@ -528,23 +499,32 @@ export default function SeniorOmnichannelInbox() {
                     <p className="whitespace-pre-wrap">{msg.content}</p>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono mt-1 px-1">
-                    <span>{msg.time}</span>
-                    {!isCustomer && <CheckCheck size={12} className="text-purple-400" />}
+                    <span>{new Date(msg.createdAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>
+                    {st && (
+                      <span
+                        data-testid="send-status"
+                        className={`flex items-center gap-1 font-sans ${st === "failed" ? "text-red-400" : st === "sent" ? "text-purple-400" : "text-slate-400"}`}
+                      >
+                        {st === "sent" ? <CheckCheck size={12} /> : st === "pending" ? <Clock size={12} /> : <ShieldAlert size={12} />}
+                        {SEND_STATUS_LABEL[st]}
+                      </span>
+                    )}
+                    {st === "failed" && msg.outboxId && (
+                      <button
+                        onClick={() => retryMessage(msg)}
+                        disabled={retrying[msg.id]}
+                        className="px-2 py-0.5 rounded bg-red-500/20 hover:bg-red-500/30 text-red-300 font-sans disabled:opacity-50"
+                      >
+                        {retrying[msg.id] ? "بنحاول..." : "حاول تاني"}
+                      </button>
+                    )}
                   </div>
                 </div>
               );
             })}
 
-            {isAiTyping && (
-              <div className="flex items-center gap-2 p-3 rounded-2xl bg-purple-950/20 border border-purple-500/20 w-fit text-xs text-purple-300 animate-pulse">
-                <Bot size={14} className="text-purple-400" />
-                <span>الذكاء الاصطناعي يحلل الطلب ويفحص الإيصال</span>
-                <span className="flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.2s]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.4s]" />
-                </span>
-              </div>
+            {loadError && (
+              <div className="text-center text-xs text-red-300 py-4">مقدرناش نحمّل المحادثات، حدّث الصفحة وجرب تاني</div>
             )}
             <div ref={messagesEndRef} />
           </div>
@@ -602,7 +582,7 @@ export default function SeniorOmnichannelInbox() {
                 type="submit"
                 variant="primary"
                 size="md"
-                loading={isSending}
+                loading={false}
                 className="text-xs px-4"
               >
                 <Send size={14} />
