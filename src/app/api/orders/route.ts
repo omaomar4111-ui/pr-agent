@@ -1,91 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { requireTenant } from '@/lib/auth/requireTenant';
 
-export async function GET(req: NextRequest) {
+const ALLOWED_STATUS = ['new', 'pending', 'pending_payment', 'needs_review', 'confirmed', 'verified', 'dispatched', 'delivered', 'cancelled'];
+
+export async function GET() {
   try {
-    const { searchParams } = new URL(req.url);
-    const tenantId = searchParams.get('tenantId') || 'default-tenant';
+    const ctx = await requireTenant();
+    if (!ctx) return NextResponse.json({ success: false, error: 'unauthorized' }, { status: 401 });
 
-    if (isSupabaseConfigured()) {
-      const { data: orders, error } = await supabaseAdmin
-        .from('orders')
-        .select('*, customers(name, phone, governorate, city_area)')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false });
-
-      if (!error && orders) {
-        return NextResponse.json({ success: true, orders });
-      }
-    }
-
-    // Default mock data when offline/testing
-    const mockOrders = [
-      {
-        id: "ord-101",
-        customer: "كريم ممدوح",
-        phone: "01012345678",
-        city: "القاهرة - المعادي",
-        items: "هودي أسود أوفر سايز (L) × 2",
-        total: 1300,
-        stage: "verified",
-        paymentMethod: "INSTAPAY",
-        createdAt: "منذ 10 دقائق"
-      },
-      {
-        id: "ord-102",
-        customer: "نورهان الشريف",
-        phone: "01129876543",
-        city: "القاهرة - التجمع الخامس",
-        items: "فستان بيج شتوي (M) × 1",
-        total: 850,
-        stage: "pending_payment",
-        paymentMethod: "INSTAPAY",
-        createdAt: "منذ 25 دقيقة"
-      },
-      {
-        id: "ord-103",
-        customer: "محمد السعيد",
-        phone: "01234567890",
-        city: "الإسكندرية - سموحة",
-        items: "تيشيرت أبيض أساسي (XL) × 3",
-        total: 750,
-        stage: "new",
-        paymentMethod: "COD",
-        createdAt: "منذ ساعة"
-      },
-      {
-        id: "ord-104",
-        customer: "سلمى فؤاد",
-        phone: "01098765432",
-        city: "الجيزة - الدقي",
-        items: "سويت شيرت كحلي (S) × 1",
-        total: 550,
-        stage: "dispatched",
-        paymentMethod: "COD",
-        createdAt: "منذ 3 ساعات"
-      }
-    ];
-
-    return NextResponse.json({ success: true, orders: mockOrders });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const { data: orders, error } = await supabaseAdmin
+      .from('orders')
+      .select('*, customers(name, phone, governorate, city_area)')
+      .eq('tenant_id', ctx.tenantId)
+      .order('created_at', { ascending: false });
+    if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, orders: orders ?? [] });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
 export async function PATCH(req: NextRequest) {
   try {
+    const ctx = await requireTenant();
+    if (!ctx) return NextResponse.json({ success: false, error: 'unauthorized' }, { status: 401 });
+    if (ctx.role === 'viewer') return NextResponse.json({ success: false, error: 'forbidden' }, { status: 403 });
+
     const { orderId, stage, status } = await req.json();
     const newStatus = stage || status;
-
-    if (isSupabaseConfigured() && orderId) {
-      await supabaseAdmin
-        .from('orders')
-        .update({ status: newStatus, updated_at: new Date().toISOString() })
-        .eq('id', orderId);
+    if (!orderId || !ALLOWED_STATUS.includes(newStatus)) {
+      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
     }
-
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq('id', orderId)
+      .eq('tenant_id', ctx.tenantId)
+      .select('id');
+    if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    if (!data || data.length === 0) return NextResponse.json({ success: false, error: 'order_not_found' }, { status: 404 });
     return NextResponse.json({ success: true, orderId, updatedStage: newStatus });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

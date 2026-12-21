@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { requireTenant } from '@/lib/auth/requireTenant';
+import { priceItems, matchProduct, type ProductRow } from '@/lib/orders/pricing';
 
 export interface ExtractedOrder {
   customerName?: string;
@@ -25,13 +27,22 @@ export interface ExtractedOrder {
 
 export async function POST(req: NextRequest) {
   try {
+    const ctx = await requireTenant();
+    if (!ctx) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+    const tenantId = ctx.tenantId;
     const body = await req.json();
-    const { chatTranscript, latestMessage, message, tenantSlug = 'demo-store', conversationId } = body;
+    const { chatTranscript, latestMessage, message, conversationId } = body;
 
     const textToAnalyze = chatTranscript || latestMessage || message;
     if (!textToAnalyze) {
       return NextResponse.json({ error: 'Text transcript is required' }, { status: 400 });
     }
+
+    const { data: productRows } = await supabaseAdmin
+      .from('products')
+      .select('id,name,price,in_stock')
+      .eq('tenant_id', tenantId);
+    const products = (productRows || []) as ProductRow[];
 
     const apiKey = process.env.GEMINI_API_KEY || '';
     let extractedData: ExtractedOrder;
@@ -62,10 +73,10 @@ ${textToAnalyze}
       "size": "المقاس",
       "color": "اللون",
       "quantity": 1,
-      "estimatedPrice": 650
+      "estimatedPrice": 0
     }
   ],
-  "totalAmount": 650,
+  "totalAmount": 0,
   "paymentMethod": "COD",
   "shippingCost": 0,
   "notes": "ملاحظات",
@@ -98,30 +109,27 @@ ${textToAnalyze}
           if (rawText) {
             extractedData = JSON.parse(rawText);
           } else {
-            extractedData = parseEgyptianOrder(textToAnalyze);
+            extractedData = parseEgyptianOrder(textToAnalyze, products);
           }
         } else {
-          extractedData = parseEgyptianOrder(textToAnalyze);
+          extractedData = parseEgyptianOrder(textToAnalyze, products);
         }
       } catch (e) {
-        extractedData = parseEgyptianOrder(textToAnalyze);
+        extractedData = parseEgyptianOrder(textToAnalyze, products);
       }
     } else {
-      extractedData = parseEgyptianOrder(textToAnalyze);
+      extractedData = parseEgyptianOrder(textToAnalyze, products);
     }
 
     // 2. Persist in Supabase `orders` table
     const random4 = Math.floor(1000 + Math.random() * 9000);
     const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${random4}`;
 
-    // Get Tenant
-    const { data: tenant } = await supabaseAdmin
-      .from('tenants')
-      .select('id')
-      .eq('slug', tenantSlug)
-      .maybeSingle();
-
-    const tenantId = tenant?.id || null;
+    // Prices come from the tenant's products table only; unknown product => needs_review.
+    const priced = priceItems(products, (extractedData.items || []).map((i) => ({ name: i.name, size: i.size, color: i.color, quantity: i.quantity })));
+    extractedData.items = extractedData.items.map((i, idx) => ({ ...i, estimatedPrice: priced.items[idx]?.unitPrice ?? 0 }));
+    extractedData.totalAmount = priced.total;
+    if (priced.needsReview) extractedData.isReadyForDispatch = false;
 
     const firstItem = extractedData.items?.[0];
 
@@ -138,10 +146,10 @@ ${textToAnalyze}
         size: firstItem?.size || 'L',
         color: firstItem?.color || 'أسود',
         quantity: firstItem?.quantity || 1,
-        total_amount: extractedData.totalAmount || 650,
+        total_amount: extractedData.totalAmount,
         payment_method: extractedData.paymentMethod || 'COD',
         payment_verified: false,
-        status: 'pending',
+        status: priced.needsReview ? 'needs_review' : 'pending',
         raw_ai_extraction: extractedData
       })
       .select()
@@ -158,7 +166,8 @@ ${textToAnalyze}
         order_number: orderNumber,
         ...extractedData
       },
-      data: extractedData
+      data: extractedData,
+      needs_review: priced.needsReview
     });
 
   } catch (error: unknown) {
@@ -166,7 +175,7 @@ ${textToAnalyze}
   }
 }
 
-function parseEgyptianOrder(text: string): ExtractedOrder {
+function parseEgyptianOrder(text: string, products: ProductRow[]): ExtractedOrder {
   const phoneRegex = /(?:01[0125][0-9]{8})/g;
   const phones = text.match(phoneRegex) || [];
 
@@ -207,16 +216,10 @@ function parseEgyptianOrder(text: string): ExtractedOrder {
     governorate: gov,
     cityArea: area,
     detailedAddress: text.replace(phoneRegex, '').trim(),
-    items: [
-      {
-        name: text.includes('جاكت') ? 'جاكت جلد طبيعي مستورد' : 'هودي أوفرسايز فاخر',
-        size: size,
-        color: text.includes('أسود') ? 'أسود ملكي' : 'زيتي غامق',
-        quantity: 1,
-        estimatedPrice: text.includes('جاكت') ? 1850 : 650
-      }
-    ],
-    totalAmount: text.includes('جاكت') ? 1850 : 650,
+    items: products
+      .filter((p) => matchProduct([p], p.name) && text.toLowerCase().includes(p.name.toLowerCase()))
+      .map((p) => ({ name: p.name, size, quantity: 1, estimatedPrice: Number(p.price) })),
+    totalAmount: 0,
     paymentMethod: paymentMethod,
     shippingCost: 0,
     notes: 'معاينة مجانية واستلام مع مندوب بوسطة',
