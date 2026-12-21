@@ -50,12 +50,29 @@ interface ConversationItem {
   tags?: string[];
 }
 
+interface CannedResponse {
+  id: string;
+  shortCode: string;
+  content: string;
+}
+
+interface Macro {
+  id: string;
+  name: string;
+  description: string;
+  actions: { sendReply?: string; changeStatus?: ConversationItem["status"]; addTag?: string };
+}
+
 interface MessageItem {
   id: string;
   senderType: "customer" | "human" | "bot";
   content: string;
   time: string;
   read?: boolean;
+}
+
+function createMessageId() {
+  return `m-${Date.now()}`;
 }
 
 export default function SeniorOmnichannelInbox() {
@@ -67,8 +84,8 @@ export default function SeniorOmnichannelInbox() {
   const [isSending, setIsSending] = useState(false);
   const [quickRepliesOpen, setQuickRepliesOpen] = useState(false);
   const [macrosOpen, setMacrosOpen] = useState(false);
-  const [cannedList, setCannedList] = useState<any[]>([]);
-  const [macrosList, setMacrosList] = useState<any[]>([]);
+  const [cannedList, setCannedList] = useState<CannedResponse[]>([]);
+  const [macrosList, setMacrosList] = useState<Macro[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [conversations, setConversations] = useState<ConversationItem[]>([
@@ -223,7 +240,7 @@ export default function SeniorOmnichannelInbox() {
   };
 
   // Execute Intercom-grade Macro
-  const executeMacro = async (macro: any) => {
+  const executeMacro = async (macro: Macro) => {
     soundFX.playSuccess();
     setMacrosOpen(false);
 
@@ -238,17 +255,19 @@ export default function SeniorOmnichannelInbox() {
         handleSendMessage(macro.actions.sendReply);
       }
 
-      if (macro.actions.changeStatus) {
+      const newStatus = macro.actions.changeStatus;
+      if (newStatus) {
         setConversations((prev) =>
-          prev.map((c) => (c.id === activeConvId ? { ...c, status: macro.actions.changeStatus } : c))
+          prev.map((c) => (c.id === activeConvId ? { ...c, status: newStatus } : c))
         );
       }
 
-      if (macro.actions.addTag) {
+      const newTag = macro.actions.addTag;
+      if (newTag) {
         setConversations((prev) =>
           prev.map((c) =>
             c.id === activeConvId
-              ? { ...c, tags: Array.from(new Set([...(c.tags || []), macro.actions.addTag])) }
+              ? { ...c, tags: Array.from(new Set([...(c.tags || []), newTag])) }
               : c
           )
         );
@@ -266,7 +285,7 @@ export default function SeniorOmnichannelInbox() {
     if (!text.trim()) return;
 
     const newMsg: MessageItem = {
-      id: `m-${Date.now()}`,
+      id: createMessageId(),
       senderType: activeConv?.assignedTo === "human_agent" ? "human" : "human",
       content: text,
       time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),

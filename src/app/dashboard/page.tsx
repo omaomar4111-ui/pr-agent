@@ -52,8 +52,22 @@ interface InstaPayTx {
   confidence: number;
 }
 
+interface DashboardData {
+  success?: boolean;
+  recentOrders?: Order[];
+  pendingInstaPay: InstaPayTx[];
+  stats: {
+    todayRevenue?: number;
+    totalOrders?: number;
+    pendingOrders: number;
+    instapayPending: number;
+    aiHandledRate?: number;
+  };
+  channels?: { name: string; conversations: number }[];
+}
+
 export default function MerchantDashboard() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all');
@@ -75,7 +89,15 @@ export default function MerchantDashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    fetch('/api/dashboard')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) {
+          setData(json);
+        }
+      })
+      .catch((e) => console.error(e))
+      .finally(() => setIsLoading(false));
   }, []);
 
   const handleApprovePayment = async (txId: string, orderId: string) => {
@@ -271,9 +293,9 @@ export default function MerchantDashboard() {
                 onChange={setActiveTab}
                 tabs={[
                   { id: 'all', label: 'الكل', badge: data?.recentOrders?.length },
-                  { id: 'confirmed', label: 'مؤكد', badge: data?.recentOrders?.filter((o: any) => o.status === 'confirmed').length },
-                  { id: 'pending_payment', label: 'بانتظار الدفع', badge: data?.recentOrders?.filter((o: any) => o.status === 'pending_payment').length },
-                  { id: 'dispatched', label: 'جاري الشحن', badge: data?.recentOrders?.filter((o: any) => o.status === 'dispatched').length }
+                  { id: 'confirmed', label: 'مؤكد', badge: data?.recentOrders?.filter((o) => o.status === 'confirmed').length },
+                  { id: 'pending_payment', label: 'بانتظار الدفع', badge: data?.recentOrders?.filter((o) => o.status === 'pending_payment').length },
+                  { id: 'dispatched', label: 'جاري الشحن', badge: data?.recentOrders?.filter((o) => o.status === 'dispatched').length }
                 ]}
               />
             </div>
@@ -400,7 +422,7 @@ export default function MerchantDashboard() {
           <div className="rounded-2xl bg-white/[0.02] border border-white/5 p-5 backdrop-blur-xl">
             <h3 className="text-sm font-bold pb-3 border-b border-white/5">القنوات المتصلة (Omnichannel)</h3>
             <div className="space-y-3 mt-4">
-              {data?.channels?.map((ch: any, idx: number) => (
+              {data?.channels?.map((ch, idx) => (
                 <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition">
                   <div className="flex items-center gap-2.5">
                     <div className="w-2 h-2 rounded-full bg-emerald-400" />

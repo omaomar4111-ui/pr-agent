@@ -23,7 +23,7 @@ export default function CommentToDmPage() {
   const [userName, setUserName] = useState('Sara_Ahmed99');
   const [commentText, setCommentText] = useState('بكام الفستان ده ومتاح منه مقاس L؟');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{ autoActions: { publicReplyText: string; privateDmText: string } } | null>(null);
 
   const handleTestComment = async (e: React.FormEvent) => {
     e.preventDefault();

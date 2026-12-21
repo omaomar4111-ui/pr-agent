@@ -37,7 +37,8 @@ export default function ChannelConnectPage() {
   // WhatsApp QR & Pairing States
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState<string | null>(null);
-  const [isQrLoading, setIsQrLoading] = useState(false);
+  const [isQrRefreshing, setIsQrLoading] = useState(false);
+  const [qrLoadedFor, setQrLoadedFor] = useState<string | null>(null);
   const [waConnected, setWaConnected] = useState(false);
   const [connectedNumber, setConnectedNumber] = useState<string | null>(null);
   const [usePairingCodeMode, setUsePairingCodeMode] = useState(false);
@@ -54,9 +55,12 @@ export default function ChannelConnectPage() {
   const [aramexAccount, setAramexAccount] = useState('ARM-CAI-99210');
   const [shippingSaved, setShippingSaved] = useState(false);
 
-  // Load client stored profile
+  const isQrLoading = isQrRefreshing || qrLoadedFor !== tenantId;
+
+  // Load client stored profile (applied in a microtask, not synchronously in the effect body)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    Promise.resolve().then(() => {
+      if (typeof window === 'undefined') return;
       const stored = localStorage.getItem('pra_merchant_profile');
       if (stored) {
         try {
@@ -66,7 +70,7 @@ export default function ChannelConnectPage() {
           if (parsed.phoneNumber) setPhoneNumberInput(parsed.phoneNumber);
         } catch (e) {}
       }
-    }
+    });
   }, []);
 
   const fetchWhatsAppQR = async () => {
@@ -86,7 +90,22 @@ export default function ChannelConnectPage() {
   };
 
   useEffect(() => {
-    fetchWhatsAppQR();
+    let active = true;
+    fetch(`/api/channels/connect?channel=whatsapp&tenantId=${tenantId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data.success) {
+          setQrCodeUrl(data.qrCode);
+          setPairingCode(data.pairingCode);
+        }
+      })
+      .catch((e) => console.error(e))
+      .finally(() => {
+        if (active) setQrLoadedFor(tenantId);
+      });
+    return () => {
+      active = false;
+    };
   }, [tenantId]);
 
   const handleSimulateScan = async () => {
