@@ -2,8 +2,7 @@
  * SaaS Foundation Engine: Credit Ledger & Active Contacts Metering
  * Implements:
  * 1. AI Credits via atomic SQL RPCs (reserve / commit / release); subscriptions.credits_balance is the source of truth
- * 2. Active Contacts Monthly Tracker (ManyChat Billing Model)
- * 3. Trial Expiry & Balance Checks
+ * 2. Trial Expiry & Balance Checks (active contacts live in src/lib/saas/contacts.ts)
  */
 
 import { supabaseAdmin, isSupabaseConfigured } from './supabaseClient';
@@ -16,9 +15,6 @@ export interface ReserveResult {
   balance: number;
   error?: CreditError;
 }
-
-// In-memory fallback is used ONLY for active-contact metering outside production.
-const inMemoryActiveContacts = new Map<string, Set<string>>(); // `${tenantId}:${cycle}` -> Set<customerId>
 
 function requireDb() {
   // Credits are money: fail closed. No in-memory fallback, no default balance.
@@ -74,63 +70,4 @@ export async function releaseCredits(reservationId: string, reason: string): Pro
   const db = requireDb();
   const { error } = await db.rpc('release_credits', { p_reservation_id: reservationId, p_reason: reason });
   if (error) throw new Error(`release_credits failed: ${error.message}`);
-}
-
-/**
- * Registers an interaction for Active Contacts Metering (ManyChat Model)
- * A contact is counted once per calendar month.
- */
-export async function recordActiveContactInteraction(
-  tenantId: string,
-  customerId: string
-): Promise<{ isNewContactThisMonth: boolean; currentMonthCount: number }> {
-  const currentMonthCycle = new Date().toISOString().slice(0, 7); // e.g. "2026-11"
-  const cycleKey = `${tenantId}:${currentMonthCycle}`;
-
-  if (isSupabaseConfigured() && supabaseAdmin) {
-    try {
-      const { data: existing } = await supabaseAdmin
-        .from('active_contacts_meter')
-        .select('id, message_count')
-        .eq('tenant_id', tenantId)
-        .eq('customer_id', customerId)
-        .eq('billing_cycle_month', currentMonthCycle)
-        .maybeSingle();
-
-      if (existing) {
-        // Increment message count on existing contact
-        await supabaseAdmin
-          .from('active_contacts_meter')
-          .update({ message_count: (existing.message_count || 1) + 1, last_interaction_at: new Date().toISOString() })
-          .eq('id', existing.id);
-
-        return { isNewContactThisMonth: false, currentMonthCount: 1 };
-      } else {
-        // New active contact this month
-        await supabaseAdmin
-          .from('active_contacts_meter')
-          .insert({
-            tenant_id: tenantId,
-            customer_id: customerId,
-            billing_cycle_month: currentMonthCycle
-          });
-
-        return { isNewContactThisMonth: true, currentMonthCount: 1 };
-      }
-    } catch (e) {
-      console.warn('Supabase active contact metering failed, falling back to memory:', e);
-    }
-  }
-
-  // Memory fallback
-  let set = inMemoryActiveContacts.get(cycleKey);
-  if (!set) {
-    set = new Set<string>();
-    inMemoryActiveContacts.set(cycleKey, set);
-  }
-
-  const isNew = !set.has(customerId);
-  set.add(customerId);
-
-  return { isNewContactThisMonth: isNew, currentMonthCount: set.size };
 }

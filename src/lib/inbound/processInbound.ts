@@ -4,6 +4,7 @@ import { isMessageSafe } from '@/lib/moderation';
 import { generateReply } from '@/lib/ai/generateReply';
 import { isOptOutText, applyOptOut } from '@/lib/outbox/optOut';
 import { releaseCredits } from '@/lib/creditLedger';
+import { recordActiveContact, type RecordActiveContact } from '@/lib/saas/contacts';
 import type { InboundMessage, ProviderKind, ChannelConnection } from '@/lib/channels/types';
 
 export type ProcessInboundResult = { accepted: number; duplicates: number; dropped: number };
@@ -25,6 +26,8 @@ export interface InboundDeps {
   enqueueReply: EnqueueReply;
   /** Marks the customer opted out and cancels their pending outbox rows. */
   optOut?: (customerId: string) => Promise<void>;
+  /** Atomic monthly active-contact counter + plan limit (SQL record_active_contact). */
+  recordContact: RecordActiveContact;
 }
 
 /** Default until generateReply (M1-T07) is wired in. Logs nothing sensitive. */
@@ -73,6 +76,14 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
         .select('id')
         .single();
       if (cust.error || !cust.data) fail('customer upsert', cust.error);
+
+      const contact = await deps.recordContact(conn.tenantId, cust.data.id);
+      if (contact.status !== 'ok') {
+        // New contact over the plan limit (or no subscription): not stored, not answered. Existing contacts never reach here.
+        await audit(deps, provider, m, contact.status === 'limit_reached' ? 'contact_limit_reached' : contact.status, conn.tenantId);
+        result.dropped++;
+        continue;
+      }
 
       const open = await deps.client
         .from('conversations')
@@ -145,4 +156,4 @@ export const defaultEnqueueReply: EnqueueReply = async ({ conversationId, messag
 };
 
 export const processInbound: ProcessInboundFn = (provider, messages) =>
-  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply: defaultEnqueueReply })(provider, messages);
+  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply: defaultEnqueueReply, recordContact: recordActiveContact })(provider, messages);
