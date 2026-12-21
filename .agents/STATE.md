@@ -7,7 +7,7 @@
 M0 done: T05,T06,T07,T08,T10(+b) · M1 done: T01,T05,T06,T09 · Total 11/39. dev DB (pr-agent-dev) has all migrations through M1-T05.
 
 ## Current focus
-M1-T02 (providers+webhook) and M0-T11 running. Next: T04, then T03/T07, T08, T12.
+M0-T08 is now unblocked: dev Supabase project `pr-agent-dev` EXISTS and is healthy (found 2026-12-21). Dev already has 9 migrations applied; 4 of them (reconcile_credits_and_core, channel_connections, tenant_settings, credits_trial_and_search_path) are NOT in the repo. M0-T08 = bring those SQL files into supabase/migrations, add schema test + seed, dev only. Prod project does not exist yet (not needed yet).
 
 ## Run lock
 RUN LOCK: 2026-12-21T01:50Z (Ops sprint 2: M1-T02, M0-T11)
@@ -16,8 +16,8 @@ RUN LOCK: 2026-12-21T01:50Z (Ops sprint 2: M1-T02, M0-T11)
 none
 
 ## Waiting on Omar
-- M0-T01 make the repo private. **NOT DONE.** Omar chose to start on a PUBLIC repo (2026-12-20 23:37). Therefore: zero security details, zero secret values, zero merchant data anywhere in the repo, PRs and reports-in-repo. Security findings go only to Omar's daily report message. Remind Omar once per report until it is private.
-- M0-T02 create two free Supabase projects (dev, prod) + Vercel env
+- M0-T01 make the repo private. **NOT DONE.** (I tried 2026-12-21: the proxy blocks repo-settings writes, so Omar must do it in GitHub Settings.) Omar chose to start on a PUBLIC repo (2026-12-20 23:37). Therefore: zero security details, zero secret values, zero merchant data anywhere in the repo, PRs and reports-in-repo. Security findings go only to Omar's daily report message. Remind Omar once per report until it is private.
+- M0-T02 dev project done; prod project later; check Vercel env points Preview to dev
 - M0-T03 start Meta Business verification + Meta app + Tech Provider (longest lead time)
 - M0-T04 (optional) free host for Evolution API, or decide to defer it
 
