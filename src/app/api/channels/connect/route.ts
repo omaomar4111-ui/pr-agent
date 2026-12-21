@@ -1,78 +1,50 @@
 import { NextRequest, NextResponse } from 'next/server';
-import QRCode from 'qrcode';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { instagramEnabled } from '@/lib/features';
+import { sessionTenant, unauthorized, forbidden, notImplemented } from '@/lib/apiAuth';
 
+/** Lists the signed-in tenant's real channel connections (no credentials returned). */
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const channel = searchParams.get('channel') || 'whatsapp';
+    const channel = new URL(req.url).searchParams.get('channel') || 'whatsapp';
+    if (channel === 'meta' && !instagramEnabled()) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
-    if (channel === 'whatsapp') {
-      // Realistic Evolution/Baileys pairing code/session string
-      const pairingString = `2@${Date.now()},pr-agent-session-${Math.floor(Math.random() * 100000)},meta-cloud-api`;
-      const qrCodeDataUrl = await QRCode.toDataURL(pairingString, {
-        margin: 2,
-        color: {
-          dark: '#000000',
-          light: '#ffffff'
-        },
-        width: 280
-      });
-
-      return NextResponse.json({
-        success: true,
-        channel: 'whatsapp',
-        status: 'ready_to_scan',
-        instanceName: 'PR-Store-WhatsApp-1',
-        qrCode: qrCodeDataUrl,
-        pairingCode: `${Math.floor(100 + Math.random() * 900)}-${Math.floor(100 + Math.random() * 900)}`,
-        expiresIn: 60
-      });
-    }
-
-    if (channel === 'meta') {
-      return NextResponse.json({
-        success: true,
-        channel: 'meta',
-        status: 'authorized',
-        connectedPages: [
-          { id: 'page-1', name: 'صفحة متجر الفاشون الرسمية (Facebook)', igUsername: '@pr_store_egypt', fans: '42.5K' }
-        ]
-      });
-    }
-
-    return NextResponse.json({ error: 'Unknown channel' }, { status: 400 });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    const { data, error } = await supabaseAdmin
+      .from('channel_connections')
+      .select('id, provider, external_id, status, created_at')
+      .eq('tenant_id', ctx.tenantId);
+    if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, channel, connections: data ?? [] });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
+/** Disconnect is real; connecting is done through the Cloud API / Evolution flows (no simulated connect here). */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { channel, action } = body;
+    const { channel, action, connectionId } = await req.json();
+    if (channel === 'meta' && !instagramEnabled()) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
-    if (action === 'connect_mock' || action === 'verify_scan') {
-      return NextResponse.json({
-        success: true,
-        channel,
-        status: 'connected',
-        phoneNumber: '+20 101 234 5678',
-        connectedAt: new Date().toISOString(),
-        message: 'تم توصيل القناة وتفعيل استقبال رسائل الزبائن بنجاح!'
-      });
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
+
+    if (action === 'disconnect' && typeof connectionId === 'string') {
+      const { data, error } = await supabaseAdmin
+        .from('channel_connections')
+        .update({ status: 'disconnected', updated_at: new Date().toISOString() })
+        .eq('id', connectionId)
+        .eq('tenant_id', ctx.tenantId)
+        .select('id');
+      if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+      if (!data || data.length === 0) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
+      return NextResponse.json({ success: true, status: 'disconnected' });
     }
-
-    if (action === 'disconnect') {
-      return NextResponse.json({
-        success: true,
-        channel,
-        status: 'disconnected',
-        message: 'تم فصل القناة'
-      });
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    return notImplemented('channel_connect');
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

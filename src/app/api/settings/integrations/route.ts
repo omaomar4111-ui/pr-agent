@@ -1,44 +1,27 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { readTenantSettings, patchTenantSettings } from '@/lib/tenantSettings';
+import { instagramEnabled } from '@/lib/features';
 
 export async function PATCH(request: Request) {
   try {
-    const body = await request.json();
-    const { whatsapp, instagram, chatwoot, tenantId } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
 
-    const targetTenantId = tenantId || 'default-tenant';
-
-    if (isSupabaseConfigured()) {
-      const { data: tenant } = await supabaseAdmin
-        .from('tenants')
-        .select('settings')
-        .eq('id', targetTenantId)
-        .single();
-
-      const existingSettings = tenant?.settings || {};
-      const updatedSettings = {
-        ...existingSettings,
-        integrations: {
-          ...(existingSettings.integrations || {}),
-          ...(whatsapp ? { whatsapp } : {}),
-          ...(instagram ? { instagram } : {}),
-          ...(chatwoot ? { chatwoot } : {}),
-          updatedAt: new Date().toISOString()
-        }
-      };
-
-      await supabaseAdmin
-        .from('tenants')
-        .update({ settings: updatedSettings })
-        .eq('id', targetTenantId);
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'تم حفظ مفاتيح التكامل بنجاح',
-      integrations: { whatsapp, instagram, chatwoot }
-    });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const { whatsapp, instagram, chatwoot } = await request.json();
+    const existing = await readTenantSettings(ctx.tenantId);
+    const integrations = {
+      ...((existing.integrations as Record<string, unknown> | undefined) ?? {}),
+      ...(whatsapp ? { whatsapp } : {}),
+      ...(instagramEnabled() && instagram ? { instagram } : {}),
+      ...(chatwoot ? { chatwoot } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    const ok = await patchTenantSettings(ctx.tenantId, { integrations });
+    if (!ok) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, message: 'تم حفظ مفاتيح التكامل بنجاح' });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

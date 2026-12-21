@@ -1,5 +1,6 @@
 'use client';
 
+import { INSTAGRAM_UI } from '@/lib/features';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -236,6 +237,7 @@ export default function ChannelConnectPage() {
             {waConnected && <Check size={14} className="text-black stroke-[3]" />}
           </button>
 
+          {INSTAGRAM_UI && (
           <button
             onClick={() => {
               setActiveChannel('meta');
@@ -251,6 +253,7 @@ export default function ChannelConnectPage() {
             <span>إنستجرام وفيسبوك</span>
             {metaConnected && <Check size={14} className="text-emerald-400 stroke-[3]" />}
           </button>
+          )}
 
           <button
             onClick={() => {

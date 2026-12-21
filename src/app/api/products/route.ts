@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
 
 export interface ProductItem {
   id: string;
@@ -12,110 +13,71 @@ export interface ProductItem {
   description: string;
 }
 
-// In-memory fallback if Supabase table is not yet migrated
-const memoryCatalog: ProductItem[] = [
-  {
-    id: "prod-1",
-    name: "تيشيرت أوفر سايز قطن ميلتون أسود",
-    price: 450,
-    category: "ملابس رجالي",
-    inStock: true,
-    sizes: ["M", "L", "XL", "XXL"],
-    colors: ["أسود", "رمادي فحمى", "أبيض"],
-    description: "قطن مصري 100% معالج ضد الانكماش مع طباعة سكرين مقاومة للغسيل."
-  },
-  {
-    id: "prod-2",
-    name: "هودي شتوي ثقيل مبطن كحلي",
-    price: 780,
-    category: "ملابس شتوي",
-    inStock: true,
-    sizes: ["L", "XL"],
-    colors: ["كحلي", "زيتي"],
-    description: "مبطن بطبقة فرو ناعمة وغطاء رأس مزدوج لحماية كاملة من البرد."
-  },
-  {
-    id: "prod-3",
-    name: "حذاء سنيكرز جلد كاجوال أبيض",
-    price: 1100,
-    category: "أحذية",
-    inStock: true,
-    sizes: ["41", "42", "43", "44", "45"],
-    colors: ["أبيض", "أسود"],
-    description: "نعل طبي مريح للارتداء طوال اليوم مع طبقة خارجية سهلة التنظيف."
-  }
-];
+type Row = {
+  id: string;
+  name: string;
+  price: number | string;
+  category: string | null;
+  in_stock: boolean | null;
+  sizes: unknown;
+  colors: unknown;
+  description: string | null;
+};
 
-export async function GET(request: Request) {
+const toItem = (r: Row): ProductItem => ({
+  id: r.id,
+  name: r.name,
+  price: Number(r.price) || 0,
+  category: r.category || 'عام',
+  inStock: r.in_stock !== false,
+  sizes: Array.isArray(r.sizes) ? (r.sizes as string[]) : [],
+  colors: Array.isArray(r.colors) ? (r.colors as string[]) : [],
+  description: r.description || '',
+});
+
+export async function GET() {
   try {
-    if (supabaseAdmin) {
-      const { data: dbProducts, error } = await supabaseAdmin
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && dbProducts && dbProducts.length > 0) {
-        return NextResponse.json({
-          success: true,
-          products: dbProducts
-        });
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      products: memoryCatalog
-    });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    const { data, error } = await supabaseAdmin
+      .from('products')
+      .select('id, name, price, category, in_stock, sizes, colors, description')
+      .eq('tenant_id', ctx.tenantId)
+      .order('created_at', { ascending: false });
+    if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, products: ((data ?? []) as Row[]).map(toItem) });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { name, price, category, sizes = [], colors = [], description = '' } = body;
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
 
-    if (!name || !price) {
-      return NextResponse.json({ error: 'Name and price are required' }, { status: 400 });
+    const { name, price, category, sizes = [], colors = [], description = '' } = await request.json();
+    if (!name || !price || !Number.isFinite(Number(price))) {
+      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
     }
-
-    const newProduct: ProductItem = {
-      id: `prod-${Date.now()}`,
-      name,
-      price: Number(price),
-      category: category || 'عام',
-      inStock: true,
-      sizes: Array.isArray(sizes) ? sizes : [sizes],
-      colors: Array.isArray(colors) ? colors : [colors],
-      description
-    };
-
-    if (supabaseAdmin) {
-      const { data, error } = await supabaseAdmin
-        .from('products')
-        .insert([{
-          id: newProduct.id,
-          name: newProduct.name,
-          price: newProduct.price,
-          category: newProduct.category,
-          sizes: newProduct.sizes,
-          colors: newProduct.colors,
-          description: newProduct.description,
-          in_stock: true
-        }])
-        .select()
-        .maybeSingle();
-
-      if (!error && data) {
-        return NextResponse.json({ success: true, product: data });
-      }
-    }
-
-    // Fallback store
-    memoryCatalog.unshift(newProduct);
-    return NextResponse.json({ success: true, product: newProduct });
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    const { data, error } = await supabaseAdmin
+      .from('products')
+      .insert({
+        tenant_id: ctx.tenantId,
+        name,
+        price: Number(price),
+        category: category || 'عام',
+        sizes: Array.isArray(sizes) ? sizes : [sizes],
+        colors: Array.isArray(colors) ? colors : [colors],
+        description,
+        in_stock: true,
+      })
+      .select('id, name, price, category, in_stock, sizes, colors, description')
+      .single();
+    if (error || !data) return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });
+    return NextResponse.json({ success: true, product: toItem(data as Row) });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }

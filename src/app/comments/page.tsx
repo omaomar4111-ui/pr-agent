@@ -17,8 +17,11 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { GlowingSpotlightCard } from '@/components/GlowingSpotlightCard';
+import { INSTAGRAM_UI } from '@/lib/features';
+import { notFound } from 'next/navigation';
 
 export default function CommentToDmPage() {
+  if (!INSTAGRAM_UI) notFound();
   const [platform, setPlatform] = useState<'instagram' | 'facebook'>('instagram');
   const [userName, setUserName] = useState('Sara_Ahmed99');
   const [commentText, setCommentText] = useState('بكام الفستان ده ومتاح منه مقاس L؟');

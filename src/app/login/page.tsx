@@ -40,13 +40,16 @@ export default function LoginPage() {
       });
       const data = await res.json();
 
-      if (data.code) {
-        setDemoCode(data.code);
+      if (!res.ok) {
+        setErrorMsg(data.error || 'تعذر إرسال الكود');
+        return;
+      }
+      if (data.fallbackCode) {
+        setDemoCode(data.fallbackCode);
       }
       setStep('otp');
-    } catch (err) {
-      setStep('otp');
-      setDemoCode('582914');
+    } catch {
+      setErrorMsg('تعذر الاتصال بالخادم، حاول مرة أخرى');
     } finally {
       setIsLoading(false);
     }
@@ -65,7 +68,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleVerifyLogin = (e: React.FormEvent) => {
+  const handleVerifyLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const enteredCode = otp.join('');
     if (enteredCode.length < 6) {
@@ -74,9 +77,24 @@ export default function LoginPage() {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      window.location.href = '/onboarding';
-    }, 600);
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/auth/otp', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code: enteredCode })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.location.href = '/onboarding';
+        return;
+      }
+      setErrorMsg(data.error || 'الكود غير صحيح');
+    } catch {
+      setErrorMsg('تعذر الاتصال بالخادم، حاول مرة أخرى');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

@@ -1,46 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { AGENTS } from '@/data/agents';
+import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
+
     const { id: conversationId } = await params;
-    const body = await req.json();
-    const { agent_id } = body;
+    const { agent_id } = await req.json();
+    if (!agent_id) return NextResponse.json({ error: 'agent_id is required' }, { status: 400 });
 
-    if (!agent_id) {
-      return NextResponse.json({ error: 'agent_id is required' }, { status: 400 });
-    }
+    const targetAgent = AGENTS.find((a) => a.id === agent_id);
+    if (!targetAgent) return NextResponse.json({ error: `Invalid agent_id: ${agent_id}` }, { status: 400 });
 
-    const targetAgent = AGENTS.find(a => a.id === agent_id);
-    if (!targetAgent) {
-      return NextResponse.json({ error: `Invalid agent_id: ${agent_id}` }, { status: 400 });
-    }
-
-    // Update in Supabase
-    const { data: updatedConv, error } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('conversations')
-      .update({ active_agent: agent_id })
+      .update({ active_agent_id: agent_id })
       .eq('id', conversationId)
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      console.error('[Update Agent Error]:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+      .eq('tenant_id', ctx.tenantId)
+      .select('id');
+    if (error) return NextResponse.json({ error: 'update_failed' }, { status: 500 });
+    if (!data || data.length === 0) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
     return NextResponse.json({
       success: true,
       message: `تم تحويل المحادثة إلى ${targetAgent.name} (${targetAgent.role}) بنجاح`,
       conversationId,
-      agent: targetAgent
+      agent: targetAgent,
     });
-
-  } catch (error: unknown) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'internal_error' }, { status: 500 });
   }
 }

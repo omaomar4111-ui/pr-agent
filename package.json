@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:core": "vitest run tests/e2e/core-loop.test.ts",
-    "check:rls": "node scripts/check-rls.mjs"
+    "check:rls": "node scripts/check-rls.mjs",
+    "check:mocks": "node scripts/check-no-mocks.mjs"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",

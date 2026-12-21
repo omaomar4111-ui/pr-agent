@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createHmac } from "crypto";
+import { createHmac, randomInt } from "crypto";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
 import { logAudit } from "@/lib/audit";
@@ -26,7 +26,8 @@ const ipSendTracker = new Map<string, number[]>(); // ip -> timestamps[]
  * attacks on 6-digit combinations if the database is compromised.
  */
 function hashOtp(code: string): string {
-  const pepper = process.env.OTP_PEPPER_SECRET || "pragent_dev_secret_pepper_2026";
+  const pepper = process.env.OTP_PEPPER_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-only-otp-pepper");
+  if (!pepper) throw new Error("OTP_PEPPER_SECRET is required in production");
   return createHmac("sha256", pepper).update(code.trim()).digest("hex");
 }
 
@@ -46,8 +47,7 @@ async function sendSmsViaUnifonic(phone: string, code: string): Promise<{ succes
   const senderId = process.env.UNIFONIC_SENDER_ID || "PR Agent";
 
   if (!appSid) {
-    // Mock simulation for sandbox/dev mode
-    return { success: true, messageId: `mock-unifonic-${Date.now()}` };
+    return { success: false, error: "sms_provider_not_configured" };
   }
 
   try {
@@ -129,7 +129,7 @@ export async function POST(req: Request) {
     }
 
     // Generate random 6-digit OTP
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = randomInt(100000, 1000000).toString();
     const codeHash = hashOtp(code);
     const expiresAt = now + 10 * 60 * 1000; // 10 minutes
 
@@ -229,7 +229,7 @@ export async function POST(req: Request) {
       message: deliverySuccess
         ? "تم إرسال كود التأكيد بنجاح"
         : "تم توليد الكود بنجاح",
-      fallbackCode: deliverySuccess ? undefined : code,
+      fallbackCode: deliverySuccess || process.env.NODE_ENV === "production" ? undefined : code,
     });
   } catch (error) {
     console.error("OTP send fatal error:", error);
@@ -261,10 +261,6 @@ export async function PUT(req: Request) {
     const now = Date.now();
 
     if (!state) {
-      // Fast fallback for demo dev
-      if (code === "849201") {
-        return NextResponse.json({ success: true, message: "تم التأكيد بنجاح" });
-      }
       return NextResponse.json({ error: "لم يتم العثور على طلب كود لهذا الحساب أو انتهت صلاحيته" }, { status: 400 });
     }
 
