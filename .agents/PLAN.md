@@ -93,6 +93,9 @@
 
 ## M1: Core Loop حقيقي
 
+### M0-T11 — (agent) remove legacy coach-pr migrations
+**Depends:** M0-T08. Delete from `supabase/migrations/`: `20261114_medical_vault_bucket.sql`, `20261114_otp_verifications.sql`, `20261116_pilot_applications.sql` (not part of the product; never applied). Add `!.env.example` to `.gitignore` if missing. **AC:** `npx vitest run` + lint green; no reference to removed files.
+
 ### M1-T01 — (agent) `channel_connections` + التشفير + تحديد الـ tenant
 **Depends:** M0-T08. **Files:** Create: `supabase/migrations/<ts>_channel_connections.sql`, `src/lib/crypto.ts`, `src/lib/channels/resolveTenant.ts`; Test: `tests/unit/crypto.test.ts`, `tests/db/resolve-tenant.test.ts`.
 **Interfaces — Produces:**

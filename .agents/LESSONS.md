@@ -21,3 +21,5 @@
 - When a task is marked done, re-run its AC command on main (M0-T10 left 20 lint errors) — run 2.
 - Chatwoot webhook still calls /api/chat; replace with processInbound in M1-T04 — run 2.
 - Reports to Omar: always Egyptian colloquial Arabic, explained like to a small child (short simple sentences, no jargon, numbered next steps) — Omar, 2026-12-21.
+
+- 2026-12-21 Plan edit (Ops, delegated): added M0-T11 (remove 3 legacy coach-pr migrations). Omar: proceed on plan without waiting for per-step approval (dev Supabase only; no prod).

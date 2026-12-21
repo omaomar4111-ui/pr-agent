@@ -1,19 +1,19 @@
 # STATE (coordinator updates after every run; keep under 60 lines)
 
-**Updated:** 2026-12-21 03:20 Cairo (run 2)
+**Updated:** 2026-12-21 03:50 Cairo (Ops sprint)
 **Plan:** approved by Omar 2026-12-20 (`PLAN.md`)
 
 ## Progress (done / total)
-M0 agent tasks done: T05, T06, T07, T10(+T10b) · M1 1/13 (T09) · Total 6/38 (T10 added)
+M0 done: T05,T06,T07,T08,T10(+b) · M1 done: T01,T05,T06,T09 · Total 11/39. dev DB (pr-agent-dev) has all migrations through M1-T05.
 
 ## Current focus
-Everything left on the agent side needs the dev Supabase project (M0-T02, Omar): M0-T08 -> M1-T01/05/06 -> rest. Idle runs exit silently until M0-T02 is done. Only DB-free option left: M1-T02 parts are blocked by T01.
+M1-T02 (providers+webhook) and M0-T11 running. Next: T04, then T03/T07, T08, T12.
 
 ## Run lock
-RUN LOCK: 2026-12-21T01:38Z (Ops sprint: M1-T01,T05,T06 parallel)
+RUN LOCK: 2026-12-21T01:50Z (Ops sprint 2: M1-T02, M0-T11)
 
 ## Open PRs
-none (merged this run: #2 CI+vitest, #4 lint, #5 lint finish, #6 demo chat isolation)
+none
 
 ## Waiting on Omar
 - M0-T01 make the repo private. **NOT DONE.** Omar chose to start on a PUBLIC repo (2026-12-20 23:37). Therefore: zero security details, zero secret values, zero merchant data anywhere in the repo, PRs and reports-in-repo. Security findings go only to Omar's daily report message. Remind Omar once per report until it is private.
