@@ -1,4 +1,7 @@
-import type { InboundMessage, ProviderKind } from '@/lib/channels/types';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { resolveChannelConnection } from '@/lib/channels/resolveTenant';
+import { isMessageSafe } from '@/lib/moderation';
+import type { InboundMessage, ProviderKind, ChannelConnection } from '@/lib/channels/types';
 
 export type ProcessInboundResult = { accepted: number; duplicates: number; dropped: number };
 export type ProcessInboundFn = (
@@ -6,7 +9,120 @@ export type ProcessInboundFn = (
   messages: InboundMessage[],
 ) => Promise<ProcessInboundResult>;
 
-/** STUB until M1-T04 replaces it. Callers must inject a real implementation. */
-export const processInbound: ProcessInboundFn = async () => {
-  throw new Error('not implemented');
-};
+export type EnqueueReply = (args: {
+  tenantId: string;
+  conversationId: string;
+  messageId: string;
+}) => Promise<void>;
+
+export interface InboundDeps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client: any;
+  resolve: (provider: ProviderKind, externalId: string) => Promise<ChannelConnection | null>;
+  enqueueReply: EnqueueReply;
+}
+
+/** Default until generateReply (M1-T07) is wired in. Logs nothing sensitive. */
+export const noopEnqueueReply: EnqueueReply = async () => {};
+
+function fail(what: string, error: { message?: string; code?: string } | null): never {
+  throw new Error(`processInbound ${what} failed${error?.code ? ` (${error.code})` : ''}`);
+}
+
+async function audit(deps: InboundDeps, provider: ProviderKind, m: InboundMessage, reason: string, tenantId?: string) {
+  // No message text and no phone number: only ids needed to investigate.
+  const { error } = await deps.client.from('audit_logs').insert({
+    actor_role: 'system',
+    action: 'inbound.dropped',
+    resource_type: 'channel',
+    metadata: { reason, provider, channel_external_id: m.channelExternalId, provider_message_id: m.providerMessageId, tenant_id: tenantId ?? null },
+  });
+  if (error) fail('audit', error);
+}
+
+export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
+  return async (provider, messages) => {
+    const result: ProcessInboundResult = { accepted: 0, duplicates: 0, dropped: 0 };
+    for (const m of messages) {
+      const conn = await deps.resolve(provider, m.channelExternalId);
+      if (!conn) {
+        await audit(deps, provider, m, 'unknown_channel');
+        result.dropped++;
+        continue;
+      }
+      if (m.kind === 'text' && m.text) {
+        const safety = isMessageSafe(m.text);
+        if (!safety.safe) {
+          await audit(deps, provider, m, safety.reason ?? 'moderation', conn.tenantId);
+          result.dropped++;
+          continue;
+        }
+      }
+
+      const cust = await deps.client
+        .from('customers')
+        .upsert(
+          { tenant_id: conn.tenantId, platform: 'whatsapp', platform_id: m.externalUserId, ...(m.externalUserName ? { name: m.externalUserName } : {}) },
+          { onConflict: 'tenant_id,platform,platform_id' },
+        )
+        .select('id')
+        .single();
+      if (cust.error || !cust.data) fail('customer upsert', cust.error);
+
+      const open = await deps.client
+        .from('conversations')
+        .select('id')
+        .eq('tenant_id', conn.tenantId)
+        .eq('customer_id', cust.data.id)
+        .eq('status', 'open')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (open.error) fail('conversation lookup', open.error);
+      let conversationId: string | undefined = open.data?.id;
+      if (!conversationId) {
+        const created = await deps.client
+          .from('conversations')
+          .insert({ tenant_id: conn.tenantId, customer_id: cust.data.id, channel: provider, status: 'open' })
+          .select('id')
+          .single();
+        if (created.error || !created.data) fail('conversation insert', created.error);
+        conversationId = created.data.id as string;
+      }
+
+      const ins = await deps.client
+        .from('messages')
+        .insert({
+          conversation_id: conversationId,
+          connection_id: conn.id,
+          provider_message_id: m.providerMessageId,
+          sender_type: 'customer',
+          kind: m.kind,
+          content: m.text ?? '',
+          media_ref: m.mediaRef ?? null,
+          metadata: { received_at: m.receivedAt.toISOString() },
+        })
+        .select('id')
+        .single();
+      if (ins.error) {
+        if (ins.error.code === '23505') { result.duplicates++; continue; }
+        fail('message insert', ins.error);
+      }
+      result.accepted++;
+
+      const upd = await deps.client
+        .from('conversations')
+        .update({ last_message_at: new Date().toISOString(), ...(m.kind === 'text' ? {} : { needs_human: true }) })
+        .eq('id', conversationId);
+      if (upd.error) fail('conversation update', upd.error);
+
+      if (m.kind === 'text') {
+        await deps.enqueueReply({ tenantId: conn.tenantId, conversationId, messageId: ins.data.id });
+      }
+    }
+    return result;
+  };
+}
+
+export const processInbound: ProcessInboundFn = (provider, messages) =>
+  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply: noopEnqueueReply })(provider, messages);
