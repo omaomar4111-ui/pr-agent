@@ -56,7 +56,7 @@ function recordSuccess() {
   circuitOpenedAt = null;
 }
 
-function recordFailure(err: any) {
+function recordFailure(err: unknown) {
   consecutiveFailures++;
   if (consecutiveFailures >= FAILURE_THRESHOLD && !circuitOpenedAt) {
     circuitOpenedAt = Date.now();
@@ -65,7 +65,7 @@ function recordFailure(err: any) {
       resourceType: "system",
       metadata: {
         consecutiveFailures,
-        error: String(err?.message || err),
+        error: String((err as Error)?.message || err),
       },
     });
   }
@@ -96,7 +96,7 @@ export async function executeWithRetry<T>(
   const allowRetry = isReadOperation || !!idempotencyKey;
   const maxAttempts = allowRetry ? 3 : 1;
 
-  let lastError: any = null;
+  let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
@@ -107,13 +107,14 @@ export async function executeWithRetry<T>(
       clearTimeout(timeout);
       recordSuccess();
       return result;
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timeout);
       lastError = err;
 
       // Check if 4xx client / constraint violation error (Do not retry 4xx errors)
-      const isClientError = err?.status >= 400 && err?.status < 500;
-      const isConstraintViolation = err?.code === "23505" || err?.code === "23503";
+      const dbErr = err as { status?: number; code?: string } | undefined;
+      const isClientError = dbErr?.status !== undefined && dbErr.status >= 400 && dbErr.status < 500;
+      const isConstraintViolation = dbErr?.code === "23505" || dbErr?.code === "23503";
 
       if (isClientError || isConstraintViolation) {
         throw err;
@@ -132,7 +133,7 @@ export async function executeWithRetry<T>(
 
   if (process.env.NODE_ENV === "production") {
     throw new DatabaseConnectionError(
-      lastError?.message || "Failed to execute database operation after retries"
+      (lastError as Error)?.message || "Failed to execute database operation after retries"
     );
   }
 

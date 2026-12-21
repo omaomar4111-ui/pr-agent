@@ -72,8 +72,8 @@ export async function POST(req: Request) {
       preview: messageText.substring(0, 30)
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('WhatsApp Webhook Error:', error);
-    return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: (error as Error)?.message || 'Internal Server Error' }, { status: 500 });
   }
 }

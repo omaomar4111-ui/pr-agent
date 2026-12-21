@@ -14,7 +14,7 @@ export interface MacroItem {
   };
 }
 
-let mockMacros: MacroItem[] = [
+const mockMacros: MacroItem[] = [
   {
     id: "macro-1",
     name: "اعتماد الأوردر وتصدير البوليصة فوراً",
@@ -51,8 +51,8 @@ let mockMacros: MacroItem[] = [
 export async function GET(req: NextRequest) {
   try {
     return NextResponse.json({ success: true, macros: mockMacros });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       appliedActions: macro.actions,
       message: `تم تنفيذ ماكرو: "${macro.name}" بنجاح!`
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

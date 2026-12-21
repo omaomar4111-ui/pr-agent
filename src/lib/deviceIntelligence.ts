@@ -48,7 +48,7 @@ export function detectDeviceIntelligence(userAgent: string, screenWidth?: number
       purchasingPowerTier = 'HIGH';
       purchasingPowerLabel = 'قدرة شرائية جيدة (iPhone)';
     }
-  } else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && (navigator as any).maxTouchPoints > 1)) {
+  } else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && (navigator as unknown as { maxTouchPoints?: number }).maxTouchPoints! > 1)) {
     deviceType = 'tablet';
     os = 'iPadOS';
     model = 'Apple iPad';

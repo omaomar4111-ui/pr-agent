@@ -76,7 +76,7 @@ async function runE2EValidation() {
       } else {
         console.error(`❌ [FAIL] ${test.name}`);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(`❌ [ERROR] ${test.name}:`, e.message);
     }
   }

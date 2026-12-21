@@ -387,7 +387,7 @@ export default function MerchantOnboardingWizard() {
                         key={tone.id}
                         type="button"
                         onClick={() => {
-                          setAiTone(tone.id as any);
+                          setAiTone(tone.id as typeof aiTone);
                           soundFX.playPop();
                         }}
                         className={`p-4 rounded-xl border text-right transition-all flex flex-col justify-between ${

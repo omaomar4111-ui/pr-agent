@@ -13,7 +13,7 @@ export interface ProductItem {
 }
 
 // In-memory fallback if Supabase table is not yet migrated
-let memoryCatalog: ProductItem[] = [
+const memoryCatalog: ProductItem[] = [
   {
     id: "prod-1",
     name: "تيشيرت أوفر سايز قطن ميلتون أسود",
@@ -66,8 +66,8 @@ export async function GET(request: Request) {
       success: true,
       products: memoryCatalog
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
 
@@ -115,7 +115,7 @@ export async function POST(request: Request) {
     // Fallback store
     memoryCatalog.unshift(newProduct);
     return NextResponse.json({ success: true, product: newProduct });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

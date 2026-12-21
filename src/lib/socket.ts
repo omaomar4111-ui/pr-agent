@@ -4,5 +4,5 @@ export function getInboxSocket() {
     on: () => {},
     off: () => {},
     emit: () => {},
-  } as any;
+  } as unknown as Record<string, unknown>;
 }

@@ -277,7 +277,7 @@ export default function ProactiveAgentsPage() {
                     {/* AI Suggested Proactive Message */}
                     <div className="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-[11px] text-gray-200 leading-relaxed relative">
                       <span className="text-[9px] text-purple-400 font-bold block mb-1">💬 رسالة الإيجنت المقترحة:</span>
-                      "{lead.suggestedMessage}"
+                      &quot;{lead.suggestedMessage}&quot;
                     </div>
                   </div>
 

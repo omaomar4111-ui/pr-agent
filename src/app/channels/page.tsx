@@ -380,8 +380,8 @@ export default function ChannelConnectPage() {
                   <div className="p-3.5 rounded-xl bg-white/5 border border-white/5 flex items-start gap-3">
                     <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">2</span>
                     <div>
-                      <strong className="text-white block">اختر "الأجهزة المرتبطة" (Linked Devices)</strong>
-                      <span className="text-gray-400">ثم اضغط على زر "ربط جهاز" (Link a Device).</span>
+                      <strong className="text-white block">اختر &quot;الأجهزة المرتبطة&quot; (Linked Devices)</strong>
+                      <span className="text-gray-400">ثم اضغط على زر &quot;ربط جهاز&quot; (Link a Device).</span>
                     </div>
                   </div>
 

@@ -125,10 +125,10 @@ export default function ManyChatVisualFlowsPage() {
   const [isSimulating, setIsSimulating] = useState(false);
 
   const onNodesChange: OnNodesChange = useCallback(
-    (changes: any) => setNodes((nds) => {
+    (changes) => setNodes((nds) => {
       if (Array.isArray(changes)) {
         return nds.map((node) => {
-          const change = changes.find((c: any) => c.id === node.id);
+          const change = changes.find((c) => c.id === node.id);
           if (change && change.type === 'position' && change.position) {
             return { ...node, position: change.position };
           }

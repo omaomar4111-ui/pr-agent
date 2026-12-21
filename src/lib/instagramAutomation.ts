@@ -13,7 +13,7 @@ interface IGCommentEvent {
  */
 export async function handleInstagramComment(
   event: IGCommentEvent
-): Promise<{ success: boolean; customerId?: string; conversationId?: string; error?: any }> {
+): Promise<{ success: boolean; customerId?: string; conversationId?: string; error?: unknown }> {
   try {
     const { instagram_user_id, username, comment_text } = event;
 

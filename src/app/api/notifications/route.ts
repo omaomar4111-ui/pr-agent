@@ -79,7 +79,7 @@ ${orderData?.waybill ? `🚚 *رقم البوليصة:* \`${orderData.waybill}\`
       title,
       message
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }

@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       // If Bot Token is configured, we can reply directly
       const botToken = process.env.TELEGRAM_BOT_TOKEN;
       if (botToken && chatId) {
-        let replyText = `أهلاً يا فندم! شكراً لتواصلك مع PR Agent. جاري معالجة طلبك بخصوص "${userText}" بواسطة إيجنت المبيعات المخصص.`;
+        const replyText = `أهلاً يا فندم! شكراً لتواصلك مع PR Agent. جاري معالجة طلبك بخصوص "${userText}" بواسطة إيجنت المبيعات المخصص.`;
 
         await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST',
@@ -30,8 +30,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[Telegram Webhook Error]:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
 }
