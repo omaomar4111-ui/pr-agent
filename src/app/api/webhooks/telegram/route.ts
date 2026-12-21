@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rateLimit';
+import { logError } from '@/lib/observability/logger';
 
 // Telegram Webhook Handler
 export async function POST(req: NextRequest) {
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {
     console.error('[Telegram Webhook Error]:', error);
+    await logError('webhook', error, { route: '/api/webhooks/telegram' });
     return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
 }

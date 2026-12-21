@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { drainOutbox } from '@/lib/outbox/drain';
+import { logError } from '@/lib/observability/logger';
 
 export const maxDuration = 60;
 
@@ -17,8 +18,9 @@ async function run(req: Request): Promise<Response> {
   try {
     const r = await drainOutbox({ limit: 25 });
     return Response.json(r);
-  } catch {
+  } catch (e) {
     console.error('outbox drain failed');
+    await logError('outbox', e, { route: '/api/cron/outbox' });
     return new Response('error', { status: 500 });
   }
 }

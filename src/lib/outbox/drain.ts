@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { logError } from '@/lib/observability/logger';
 import { commitCredits, releaseCredits } from '@/lib/creditLedger';
 import { getChannelConnectionById } from '@/lib/channels/resolveTenant';
 import { cloudApiProvider } from '@/lib/channels/cloudApi';
@@ -113,6 +114,7 @@ export function createDrainOutbox(deps: DrainDeps): DrainFn {
       } catch {
         // Unexpected failure (e.g. DB hiccup): leave the row for the next run via retry; ids only in the log.
         console.error('outbox row failed', { outboxId: row.id });
+        void logError('outbox', 'row failed', { route: 'outbox/drain', meta: { outboxId: row.id } });
         try { await setOutbox(row.id, { status: 'retry', last_error: 'internal', next_attempt_at: new Date(now().getTime() + BACKOFF_MS[0]).toISOString() }); } catch { /* next claim will not see it; stale 'sending' is surfaced by M3 monitoring */ }
         result.retried++;
       }
