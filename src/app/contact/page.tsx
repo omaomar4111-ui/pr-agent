@@ -3,8 +3,8 @@ import ContactClient from "@/components/pages/ContactClient";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "تواصل معنا",
-  description: "تواصل مع فريق المبيعات والاستشارات في PR Agent وابعتلنا استفسارك عن أتمتة مبيعات الشات وخدمة العملاء.",
+  title: "كلّمنا",
+  description: "عندك سؤال عن ربط واتساب أو الباقات؟ سيب بياناتك ورقم واتساب وفريق PR Agent هيتواصل معاك.",
   path: "/contact",
 });
 

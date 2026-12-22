@@ -4,7 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "تسجيل الدخول",
-  description: "سجّل دخولك إلى لوحة تحكم PR Agent بالبريد الإلكتروني وكود التحقق لإدارة محادثات وطلبات متجرك.",
+  description: "ادخل على لوحة تحكم PR Agent بكود بيوصلك على الإيميل، من غير كلمة سر.",
   path: "/login",
 });
 
