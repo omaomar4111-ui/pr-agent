@@ -26,3 +26,4 @@
 - When I need something on Omar's computer or accounts, put it in a 'محتاج من جهازك' section with a ready-to-paste Claude Code prompt (no secret values); never hunt for secrets myself — Omar, 2026-12-21.
 - 2026-12-21 Plan edit (Ops): outbox migration moved from M1-T08 to M1-T07 (T07 needs the table; T08 depended on T07).
 - 2026-12-21 Plan note (Ops): M3-T04 security fixes wait until the repo is private (public PRs would reveal details). Reason: public repo rule.
+- 2026-12-23 Plan edit (Ops): added M4-T03b, M5-T01 design, M5-T02 SEO. Reason: Omar go-live decisions of 12-22 (DB+Telegram support form, design polish, SEO) shorten path to first paying merchant.

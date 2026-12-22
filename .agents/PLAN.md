@@ -227,6 +227,12 @@ Supabase Realtime على `messages` و`outbox` (بسياسات RLS من M2-T02)�
 - **M4-T04 (عمر + المنسّق) بوابة الإطلاق + نقطة قرار الدفع:** قبل أول تاجر بيدفع، المنسّق بيقدّم لعمر أرقام: هل Vercel Hobby كفاية (الاستخدام التجاري محتاج Pro حسب شروط Vercel)، وهل Supabase Free كفاية، وهل حد Gemini المجاني كفاية، وتكلفة كل ترقية مقابل الإيراد. القرار لعمر.
   **المعيار:** تتحقق لما: 10 تجار شغالين 14 يوم متواصل، 3 منهم دفعوا، صفر حوادث Critical. **AC:** المنسّق يكتب تقرير البوابة، وعمر يوافق.
 
+## M5: Go-live polish (added 2026-12-23 per Omar's 12-22 go-live decisions)
+
+- **M4-T03b (agent) support form real storage + messages wired:** on branch of #30: table `support_messages` (tenant_id nullable, name, contact, message, created_at, RLS: insert by anyone through rate-limited API only, select owner only), API stores the row, then forwards to Telegram via env `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` (skipped silently if unset; failure never loses the stored row; no secret values in repo), Arabic status messages wired into inbox/channel UI. **AC:** tests: row stored; Telegram failure still returns success and keeps row; missing env skips; rate limit 429. Migration file added, NOT applied by the agent.
+- **M5-T01 (agent) landing design polish:** landing page (`src/app/page.tsx`, pricing, about, contact) mobile-first RTL polish, no new dependency. **AC:** before/after screenshots in PR, Lighthouse mobile >= 80 kept.
+- **M5-T02 (agent) SEO pass:** Arabic title/description per page, OpenGraph, canonical, `robots.ts`, `sitemap.ts` correct, JSON-LD Organization/SoftwareApplication, one h1 per page. **AC:** unit test that every public page exports metadata; build green.
+
 ---
 
 ## ترتيب التنفيذ المقترح
