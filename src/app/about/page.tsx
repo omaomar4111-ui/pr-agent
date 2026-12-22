@@ -3,8 +3,8 @@ import AboutClient from "@/components/pages/AboutClient";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "عن المنصة",
-  description: "تعرف على PR Agent: منصة ذكاء اصطناعي لأتمتة خدمة العملاء والمبيعات للتجارة الإلكترونية في مصر والشرق الأوسط.",
+  title: "عن PR Agent",
+  description: "PR Agent بيرد على عملاء واتساب بالعامية المصرية من كتالوج منتجاتك، وبيسجّل الأوردرات، وبيحوّل لك أي سؤال محتاج إنسان.",
   path: "/about",
 });
 

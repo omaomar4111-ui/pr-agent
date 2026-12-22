@@ -13,6 +13,7 @@ import {
   Home
 } from "lucide-react";
 import { soundFX } from "@/lib/soundFX";
+import { isPublicPath } from "@/lib/seo";
 
 export function MobileBottomBar() {
   const pathname = usePathname();
@@ -24,6 +25,8 @@ export function MobileBottomBar() {
     { href: "/pipeline", label: "الطلبات", icon: Kanban },
     { href: "/channels", label: "القنوات", icon: Share2 },
   ];
+
+  if (isPublicPath(pathname)) return null;
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 p-2.5 bg-gradient-to-t from-[#090710] via-[#0e0a1a]/95 to-transparent backdrop-blur-xl border-t border-purple-500/15">
