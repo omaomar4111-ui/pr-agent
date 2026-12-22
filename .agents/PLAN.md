@@ -233,6 +233,8 @@ Supabase Realtime على `messages` و`outbox` (بسياسات RLS من M2-T02)�
 - **M5-T01 (agent) landing design polish:** landing page (`src/app/page.tsx`, pricing, about, contact) mobile-first RTL polish, no new dependency. **AC:** before/after screenshots in PR, Lighthouse mobile >= 80 kept.
 - **M5-T02 (agent) SEO pass:** Arabic title/description per page, OpenGraph, canonical, `robots.ts`, `sitemap.ts` correct, JSON-LD Organization/SoftwareApplication, one h1 per page. **AC:** unit test that every public page exports metadata; build green.
 
+- **M5-T03 (agent) futuristic redesign (Omar 12-23: back to the original dark look, but with heavy craft and heavy animation, "from the future"):** start from the restored dark design; keep 3D/animated hero feel; fix the AI tells (no purple-neon-on-black default, no glass blobs, no hype copy, no fake stats); one signature animated moment, strict palette tokens shared by public pages AND the app inside; prefers-reduced-motion respected; Lighthouse mobile >= 70 with lazy-loaded heavy parts. **AC:** same tokens on landing and inbox; screenshots; tests green. Wait for Omar to pick direction A/B/C first (artifact).
+
 ---
 
 ## ترتيب التنفيذ المقترح
