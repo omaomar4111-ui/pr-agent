@@ -37,6 +37,7 @@ Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inb
 none yet
 
 ## Last run
+2026-12-22 03:10 Cairo: idle run (no new Omar answers; #22, #26, #30 and M4-T01/T02/M3-T04 all blocked on Omar). Daily report SENT 2026-12-22 (next one after 03:00 on 12-23). No lock taken.
 2026-12-22 00:30 Cairo: dispatched M4-T03 (#30 draft). Nothing else unblocked (#22, #26 wait on Omar; M3-T04 waits on private repo). No report sent (before 03:00).
 2026-12-21 21:10 Cairo: dispatched M3-T06 (#28) and M3-T03 (#29), PRs opened as drafts. M3-T04 (security scan) skipped: fixes would expose details in a public repo; do it after repo is private. #22/#26 still wait on Omar. No daily report sent this run.
 2026-12-21 03:20: merged #2, #5, #6 (all gates green: CI, Vercel, clean). Lint is now 0 errors on main. Chatwoot webhook still posts to /api/chat (demo replies now); fine until a merchant is live.
