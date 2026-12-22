@@ -33,7 +33,7 @@ Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inb
 
 #31 M5-T02 SEO MERGED 22:16Z (CI, Vercel, clean all green). Set NEXT_PUBLIC_SITE_URL in Vercel (Omar).
 #30 now has M4-T03b (support_messages migration NOT applied on dev; Telegram forward; needs TELEGRAM_BOT_TOKEN/CHAT_ID env by Omar). Next: apply migration to dev + real insert test, owner panel to read messages.
-Next run: M5-T01 design polish, prod Supabase project (needs Omar account), InstaPay screenshot upload task check.
+Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Omar account), InstaPay screenshot upload task check.
 
 ## Waiting on Omar
 - 2026-12-23: for daily report (03:00+): set NEXT_PUBLIC_SITE_URL in Vercel; create Telegram bot and set its 2 env vars himself; create prod Supabase project (his account).
