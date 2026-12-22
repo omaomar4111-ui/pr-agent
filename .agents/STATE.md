@@ -9,6 +9,15 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 ## Current focus
 M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 
+
+## OMAR DECISIONS 2026-12-22 (live, go-live mode)
+- Goal: real launch, first paying merchant ASAP. No demo/simulated flows.
+- Payment: InstaPay transfer; merchant uploads transfer screenshot on the page; owner verifies in the panel (#22 fits). Online gateway only after first customer.
+- WhatsApp: support BOTH Meta official and Evolution (unofficial); coordinator recommends which first.
+- Production Supabase: APPROVED by Omar (create real prod project, move work to it; migrations to prod now allowed, one by one, verified). Needs his account to create (DB password never typed by agent).
+- Support form: stored in DB (owner panel) AND forwarded to Telegram bot (Omar creates bot, sets token env himself).
+- Ask for: design polish + SEO pass on landing page (new tasks to add to PLAN: M5-T01 design, M5-T02 SEO).
+
 ## Run lock
 RUN LOCK: none
 
