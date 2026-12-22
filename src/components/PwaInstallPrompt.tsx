@@ -2,12 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { Download, X } from "lucide-react";
-import { isPublicPath } from "@/lib/seo";
 
 export function PwaInstallPrompt() {
-  const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<(Event & { prompt: () => void; userChoice: Promise<{ outcome: string }> }) | null>(null);
   const [show, setShow] = useState(false);
 
@@ -30,7 +27,7 @@ export function PwaInstallPrompt() {
     setDeferredPrompt(null);
   };
 
-  if (!show || isPublicPath(pathname)) return null;
+  if (!show) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-sm z-50 rounded-2xl bg-[#07050d]/90 backdrop-blur-xl border border-[#a855f7]/40 p-4 shadow-2xl shadow-purple-950/80 font-sans" dir="rtl">

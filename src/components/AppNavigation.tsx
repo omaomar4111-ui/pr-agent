@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { isPublicPath } from "@/lib/seo";
 import { INSTAGRAM_UI } from "@/lib/features";
 import {
   LayoutDashboard,
@@ -36,7 +35,7 @@ export function AppNavigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // If on landing page, pricing, login or about, don't show the internal SaaS bar or show public navbar
-  const isPublicRoute = isPublicPath(pathname);
+  const isPublicRoute = pathname === "/" || pathname === "/login" || pathname === "/pricing" || pathname === "/about";
 
   const navItems: NavItem[] = [
     {
