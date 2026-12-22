@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Tajawal } from "next/font/google";
 import "./globals.css";
+import { getSiteUrl } from "@/lib/seo";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import { AppNavigation } from "@/components/AppNavigation";
 import { MobileBottomBar } from "@/components/MobileBottomBar";
@@ -35,12 +36,12 @@ export const metadata: Metadata = {
   authors: [{ name: "PR Agent Team" }],
   creator: "PR Agent",
   publisher: "PR Agent",
-  metadataBase: new URL("https://pr-agent-ai.vercel.app"),
+  metadataBase: new URL(getSiteUrl()),
   openGraph: {
     title: "PR Agent | أتمتة مبيعات الشات وخدمة العملاء بالذكاء الاصطناعي",
     description:
       "حوّل كل تعليق ورسالة لأوردر فوري مع أسطول إيجنتس ذكي وفحص إيصالات إنستاباي آلياً.",
-    url: "https://pr-agent-ai.vercel.app",
+    url: "/",
     siteName: "PR Agent",
     locale: "ar_EG",
     type: "website",

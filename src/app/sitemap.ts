@@ -1,11 +1,9 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from "next";
+import { absoluteUrl, PUBLIC_PATHS } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = 'https://pr-agent-ai.vercel.app';
-  return [
-    { url: base, lastModified: new Date(), priority: 1.0 },
-    { url: `${base}/pricing`, lastModified: new Date(), priority: 0.9 },
-    { url: `${base}/about`, lastModified: new Date(), priority: 0.8 },
-    { url: `${base}/contact`, lastModified: new Date(), priority: 0.7 },
-  ];
+  return PUBLIC_PATHS.map((path) => ({
+    url: absoluteUrl(path),
+    priority: path === "/" ? 1.0 : path === "/pricing" ? 0.9 : path === "/login" ? 0.3 : 0.7,
+  }));
 }
