@@ -31,7 +31,7 @@ Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inb
 
 #30 M4-T03 (help page, Arabic messages, support form) draft, NOT merged: form does not store/deliver messages yet (needs a table or email sink = Omar decision); messages not wired into UI yet.
 
-#31 M5-T02 SEO (draft): wait Vercel preview + CI, then self-merge (not merchant-facing yet).
+#31 M5-T02 SEO MERGED 22:16Z (CI, Vercel, clean all green). Set NEXT_PUBLIC_SITE_URL in Vercel (Omar).
 #30 now has M4-T03b (support_messages migration NOT applied on dev; Telegram forward; needs TELEGRAM_BOT_TOKEN/CHAT_ID env by Omar). Next: apply migration to dev + real insert test, owner panel to read messages.
 Next run: M5-T01 design polish, prod Supabase project (needs Omar account), InstaPay screenshot upload task check.
 
