@@ -3,11 +3,11 @@ import LandingClient from "@/components/pages/LandingClient";
 import { absoluteUrl, buildPageMetadata, getSiteUrl, SITE_NAME } from "@/lib/seo";
 
 const DESCRIPTION =
-  "PR Agent بيرد على عملاء واتساب بالعامية المصرية من كتالوج منتجاتك، وبيسجّل الأوردرات، وبيحوّل لك أي حاجة محتاجة إنسان. تجربة 3 أيام مجاناً.";
+  "إيجنت ذكاء اصطناعي فاهم اللهجة المصرية، يجمع قنواتك (واتساب، إنستجرام، فيسبوك)، ويدقق إيصالات إنستاباي ويسترجع السلات المهجورة ذاتياً.";
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
-    title: "رد تلقائي على واتساب للمتاجر بالعامية المصرية",
+    title: "مساعد مبيعات ذكي بالعامية المصرية للتجار",
     description: DESCRIPTION,
     path: "/",
   }),

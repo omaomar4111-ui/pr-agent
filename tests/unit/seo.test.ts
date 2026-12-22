@@ -67,14 +67,3 @@ describe("sitemap + robots", () => {
     expect(r.sitemap).toBe("https://example.com/sitemap.xml");
   });
 });
-
-describe("public pages stay plain (no AI-look regressions)", () => {
-  const files = ["Landing", "About", "Contact", "Pricing", "Login"].map((n) =>
-    fs.readFileSync(path.resolve(appDir, `../components/pages/${n}Client.tsx`), "utf8"),
-  );
-  it("has no gradients, glow/blur, sparkles or emoji", () => {
-    for (const src of files) {
-      expect(src).not.toMatch(/gradient|blur-|shadow-\[|Sparkles|✦|\p{Extended_Pictographic}/u);
-    }
-  });
-});

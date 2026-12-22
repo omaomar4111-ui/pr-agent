@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { PublicShell, btnPrimary, inputCls } from "@/components/public/PublicShell";
-
-const labelCls = "mb-1.5 block text-sm font-semibold";
+import Link from "next/link";
 
 export default function ContactClient() {
   const [submitted, setSubmitted] = useState(false);
@@ -14,46 +12,95 @@ export default function ContactClient() {
   };
 
   return (
-    <PublicShell>
-      <div className="mx-auto max-w-xl px-5 pb-20 pt-14 sm:pt-20">
-        <h1 className="text-[2rem] leading-[1.35] tracking-tight sm:text-5xl sm:leading-[1.3]">
-          كلّمنا
+    <div dir="rtl" className="min-h-screen bg-[#000000] text-white font-sans selection:bg-[#8052ff] selection:text-white pb-20">
+      {/* Header */}
+      <header className="border-b border-[#171717] px-6 py-6 max-w-[1280px] mx-auto flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2">
+          <div className="w-5 h-5">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <polygon points="12 2 22 22 2 22" fill="#8052ff" />
+            </svg>
+          </div>
+          <span className="text-[16px] font-normal tracking-tight text-white">PR Agent</span>
+        </Link>
+        <div className="flex items-center gap-6 text-[14px]">
+          <Link href="/about" className="text-[#9a9a9a] hover:text-white transition-colors">عن المنصة</Link>
+          <Link href="/pricing" className="text-[#9a9a9a] hover:text-white transition-colors">الأسعار</Link>
+          <Link href="/inbox" className="bg-[#8052ff] text-white px-5 py-2 rounded-[24px]">دخول المنصة</Link>
+        </div>
+      </header>
+
+      {/* Main Form */}
+      <main className="max-w-[650px] mx-auto px-6 py-16 text-right">
+        <span className="text-[#8052ff] text-[13px] font-semibold tracking-wider uppercase block mb-3">
+          ✦ تواصل مع فريق المبيعات والاستشارات
+        </span>
+        <h1 className="text-[40px] font-normal tracking-tight text-white mb-4">
+          كيف يمكننا مساعدة متجرك في النمو؟
         </h1>
-        <p className="mt-5 text-lg text-pub-muted">
-          عندك سؤال عن الربط أو الباقات؟ سيب بياناتك ورقم واتساب وهنكلمك.
+        <p className="text-[16px] font-extralight text-[#9a9a9a] mb-10 leading-relaxed">
+          سواء كنت تريد ربط واتساب أو إنستجرام، أو تحتاج حلاً مخصصاً للشركات الكبرى، فريقنا جاهز للتواصل معك خلال ساعتين.
         </p>
 
         {submitted ? (
-          <div role="status" className="mt-10 rounded-pub border border-pub-ok bg-pub-surface p-6">
-            <h2 className="text-lg text-pub-ok">وصلتنا رسالتك</h2>
-            <p className="mt-2 text-pub-muted">هنتواصل معاك على واتساب.</p>
+          <div className="p-8 rounded-[24px] bg-[#070707] border border-[#15846e]/40 text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#15846e]/20 text-[#15846e] text-[24px] mx-auto flex items-center justify-center">
+              ✓
+            </div>
+            <h3 className="text-[20px] font-normal text-white">تم استلام رسالتك بنجاح!</h3>
+            <p className="text-[14px] font-extralight text-[#9a9a9a]">
+              سيقوم أحد مستشارينا بالتواصل معك عبر واتساب لتحديد موعد العرض التجريبي وتفعيل حسابك.
+            </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-10 space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label htmlFor="c-name" className={labelCls}>اسمك أو اسم المتجر</label>
-              <input id="c-name" name="name" required type="text" autoComplete="name" className={inputCls} />
+              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">اسمك أو اسم المتجر</label>
+              <input
+                required
+                type="text"
+                placeholder="مثال: متجر لافندر"
+                className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white placeholder-[#555] focus:outline-none focus:border-[#8052ff]"
+              />
             </div>
+
             <div>
-              <label htmlFor="c-phone" className={labelCls}>رقم واتساب</label>
-              <input id="c-phone" name="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="010XXXXXXXX" dir="ltr" className={`${inputCls} text-right`} />
+              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">رقم الواتساب للتواصل</label>
+              <input
+                required
+                type="tel"
+                placeholder="010XXXXXXXX"
+                className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white placeholder-[#555] focus:outline-none focus:border-[#8052ff]"
+              />
             </div>
+
             <div>
-              <label htmlFor="c-volume" className={labelCls}>عدد العملاء اللي بيكلموك في الشهر تقريباً</label>
-              <select id="c-volume" name="volume" className={inputCls}>
-                <option value="lt1000">أقل من 1,000</option>
-                <option value="1000-5000">من 1,000 لـ 5,000</option>
-                <option value="gt5000">أكتر من 5,000</option>
+              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">حجم المحادثات الشهرية التقديري</label>
+              <select className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white focus:outline-none focus:border-[#8052ff]">
+                <option value="1">أقل من 1,000 محادثة شهرياً</option>
+                <option value="2">من 1,000 إلى 5,000 محادثة</option>
+                <option value="3">أكثر من 10,000 محادثة شهرياً</option>
               </select>
             </div>
+
             <div>
-              <label htmlFor="c-msg" className={labelCls}>رسالتك (اختياري)</label>
-              <textarea id="c-msg" name="message" rows={4} className={inputCls} />
+              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">رسالتك أو استفسارك</label>
+              <textarea
+                rows={4}
+                placeholder="أخبرنا عن التحديات التي تواجهها في خدمة العملاء أو تحويلات إنستاباي..."
+                className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white placeholder-[#555] focus:outline-none focus:border-[#8052ff]"
+              />
             </div>
-            <button type="submit" className={`${btnPrimary} w-full`}>ابعت</button>
+
+            <button
+              type="submit"
+              className="w-full bg-[#8052ff] hover:bg-[#7042f0] text-white text-[15px] font-medium py-4 rounded-[22px] transition-all hover:scale-[1.01]"
+            >
+              إرسال الطلب وحجز استشارة سريعة
+            </button>
           </form>
         )}
-      </div>
-    </PublicShell>
+      </main>
+    </div>
   );
 }

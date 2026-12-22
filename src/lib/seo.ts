@@ -65,8 +65,3 @@ export function buildPageMetadata(opts: { title: string; description: string; pa
 export const PRIVATE_METADATA: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
-
-/** True for the public marketing pages (no signed-in app chrome). */
-export function isPublicPath(pathname: string | null | undefined): boolean {
-  return !!pathname && (PUBLIC_PATHS as readonly string[]).includes(pathname);
-}
