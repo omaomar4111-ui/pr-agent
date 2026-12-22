@@ -19,7 +19,7 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - Ask for: design polish + SEO pass on landing page (new tasks to add to PLAN: M5-T01 design, M5-T02 SEO).
 
 ## Run lock
-RUN LOCK: none
+RUN LOCK: 2026-12-23T00:10:00+02:00
 
 ## Open PRs
 #22 M2-T05 (billing panel): CI green, NOT self-merged (billing gate) - needs Omar review; admin_grant already applied on dev, call-twice test still to do.
