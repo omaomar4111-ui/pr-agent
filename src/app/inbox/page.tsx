@@ -23,6 +23,7 @@ import { soundFX } from "@/lib/soundFX";
 import { supabase } from "@/lib/supabase";
 import {
   SEND_STATUS_LABEL,
+  inboxNotice,
   statusOf,
   toInboxMessage,
   upsertMessage,
@@ -76,6 +77,7 @@ export default function SeniorOmnichannelInbox() {
   const [messages, setMessages] = useState<Record<string, InboxMessage[]>>({});
   const [activeConvId, setActiveConvId] = useState("");
   const [loadError, setLoadError] = useState(false);
+  const [channelDisconnected, setChannelDisconnected] = useState(false);
   const [retrying, setRetrying] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -91,6 +93,13 @@ export default function SeniorOmnichannelInbox() {
       .then((r) => r.json())
       .then((d) => {
         if (d?.cannedResponses) setCannedList(d.cannedResponses);
+      })
+      .catch(() => {});
+
+    fetch("/api/dashboard")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.channels)) setChannelDisconnected(d.channels.length === 0 || !d.channels.some((c: { active: boolean }) => c.active));
       })
       .catch(() => {});
 
@@ -505,10 +514,22 @@ export default function SeniorOmnichannelInbox() {
                         {retrying[msg.id] ? "بنحاول..." : "حاول تاني"}
                       </button>
                     )}
+                    {st === "failed" && (
+                      <span className="text-red-300/80 font-sans">{inboxNotice({ failedSend: true })?.action}</span>
+                    )}
                   </div>
                 </div>
               );
             })}
+
+            {(() => {
+              const n = inboxNotice({ channelDisconnected });
+              return n ? (
+                <div data-testid="inbox-notice" className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
+                  <b>{n.title}</b> — {n.action}
+                </div>
+              ) : null;
+            })()}
 
             {loadError && (
               <div className="text-center text-xs text-red-300 py-4">مقدرناش نحمّل المحادثات، حدّث الصفحة وجرب تاني</div>

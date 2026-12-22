@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rateLimit';
+import { supabaseAdmin } from '@/lib/supabaseClient';
+import { logger } from '@/lib/logger';
 
 const MAX = { name: 100, contact: 100, message: 2000 } as const;
 const MIN_MESSAGE = 10;
@@ -9,9 +11,27 @@ function bad(error: string) {
 }
 
 /**
- * Public merchant support form. No support table exists, so nothing is stored: only non-sensitive
- * metadata (message length) is logged. Tenant identity is never taken from the body.
+ * Public merchant support form. The message is stored in `support_messages` (service role) and then
+ * forwarded best-effort to Telegram. Tenant identity is never taken from the body (tenant_id stays null).
  */
+async function forwardToTelegram(text: string): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) logger.error('support.telegram_failed', { status: res.status });
+  } catch {
+    // Never log the error object: its message can contain the request URL (which holds the token).
+    logger.error('support.telegram_failed', { status: 0 });
+  }
+}
+
 export async function POST(req: Request) {
   const limited = await rateLimit(req, { route: 'support.contact', max: 5, windowSeconds: 3600, failMode: 'open' });
   if (limited) return limited;
@@ -34,6 +54,12 @@ export async function POST(req: Request) {
   if (message.length < MIN_MESSAGE) return bad('اكتب رسالتك بشكل أوضح شوية.');
   if (message.length > MAX.message) return bad('الرسالة طويلة أوي، اختصرها.');
 
-  console.info('[support] message received', { messageLength: message.length, contactType: isEmail ? 'email' : 'phone' });
+  const { error } = await supabaseAdmin.from('support_messages').insert({ name, contact, message });
+  if (error) {
+    logger.error('support.insert_failed', { code: error.code ?? null });
+    return NextResponse.json({ error: 'حصلت مشكلة وإحنا بنسجل رسالتك، جرب تاني بعد شوية.' }, { status: 500 });
+  }
+
+  await forwardToTelegram(`رسالة دعم جديدة\nالاسم: ${name}\nللتواصل: ${contact}\n\n${message}`);
   return NextResponse.json({ ok: true });
 }

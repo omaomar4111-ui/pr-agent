@@ -1,3 +1,5 @@
+import { getSupportMessage, type SupportMessage } from '@/lib/support/messages';
+
 // Pure helpers for the inbox: outbound send status (Arabic) and realtime row merging.
 // No I/O here so it is unit-testable. The AI never sends; only the outbox drain does.
 
@@ -82,4 +84,13 @@ export function upsertMessage(list: InboxMessage[], row: MessageRow): InboxMessa
 export function applyOutbox(list: InboxMessage[], row: OutboxRow): InboxMessage[] {
   if (!row.message_id) return list;
   return list.map((m) => (m.id === row.message_id ? { ...m, outboxId: row.id, outboxStatus: row.status } : m));
+}
+
+/** Arabic notice for the inbox banner/failed-send hint, from channel/credit state. Null when all is fine. */
+export function inboxNotice(state: { channelDisconnected?: boolean; credits?: number | null; failedSend?: boolean }): SupportMessage | null {
+  if (state.failedSend) return getSupportMessage('send_failed');
+  if (state.channelDisconnected) return getSupportMessage('channel_disconnected');
+  if (state.credits != null && state.credits <= 0) return getSupportMessage('no_credits');
+  if (state.credits != null && state.credits < 20) return getSupportMessage('low_credits');
+  return null;
 }
