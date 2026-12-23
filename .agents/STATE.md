@@ -36,6 +36,7 @@ Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inb
 Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Omar account), InstaPay screenshot upload task check.
 
 ## Waiting on Omar
+- 2026-12-23 15:10Z: Supabase asked a question on a test insert+delete on dev (support_messages), no answer. Omar: approve the prompt next time, then #30 can be merged.
 - 2026-12-23: for daily report (03:00+): set NEXT_PUBLIC_SITE_URL in Vercel; create Telegram bot and set its 2 env vars himself; create prod Supabase project (his account).
 - 2026-12-21 22:30Z: M4-T01/T02 wait on #22 (owner gate). Decide: where should support-form messages go (a table in DB, or email)?
 - 2026-12-21 16:20Z: applying app_errors to dev timed out again on the Supabase confirmation prompt. Omar: approve prompt or apply it. Also M2-T05 (#22) needs his OK to merge (billing).
@@ -51,10 +52,9 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
+2026-12-23 15:10: applied support_messages migration to dev (table + RLS ok). Real-insert check (DO block with DELETE) timed out on the Supabase confirm prompt, not retried. #30 stays draft until that check passes. Nothing else unblocked. No lock taken.
 2026-12-23 03:10 Cairo: idle run (all open PRs #22/#26/#30, M5-T03, prod Supabase, M3-T04 wait on Omar). Daily report SENT 12-23 (next after 03:00 on 12-24). No lock taken. Repo still public.
 2026-12-23 00:10 Cairo: added M4-T03b/M5-T01/M5-T02 to PLAN; dispatched M4-T03b (pushed to #30) and M5-T02 (#31 draft). Before 03:00, no report sent.
-2026-12-22 03:10 Cairo: idle run (no new Omar answers; #22, #26, #30 and M4-T01/T02/M3-T04 all blocked on Omar). Daily report SENT 2026-12-22 (next one after 03:00 on 12-23). No lock taken.
-2026-12-22 00:30 Cairo: dispatched M4-T03 (#30 draft). Nothing else unblocked (#22, #26 wait on Omar; M3-T04 waits on private repo). No report sent (before 03:00).
 2026-12-21 21:10 Cairo: dispatched M3-T06 (#28) and M3-T03 (#29), PRs opened as drafts. M3-T04 (security scan) skipped: fixes would expose details in a public repo; do it after repo is private. #22/#26 still wait on Omar. No daily report sent this run.
 2026-12-21 03:20: merged #2, #5, #6 (all gates green: CI, Vercel, clean). Lint is now 0 errors on main. Chatwoot webhook still posts to /api/chat (demo replies now); fine until a merchant is live.
 ## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
