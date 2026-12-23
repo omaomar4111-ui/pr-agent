@@ -49,10 +49,9 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
+2026-12-24 00:10 Cairo: only unblocked item was #26 (clean, CI+Vercel green). Applying app_errors to dev timed out AGAIN on the Supabase confirmation prompt (nobody to answer); not retried. #26 stays draft. No lock taken, no report (before 03:00). Daily report due on first run after 03:00.
 2026-12-23 18:10Z: dev insert check on support_messages passed (Supabase worked, no prompt); #30 marked ready and squash-merged (live: help page + support form, Telegram forward off until Omar sets env). Report goes in the daily message after 03:00 12-24. #22/#26 still wait on Omar. Lock not needed.
-2026-12-23 15:10: applied support_messages migration to dev (table + RLS ok). Real-insert check (DO block with DELETE) timed out on the Supabase confirm prompt, not retried. #30 stays draft until that check passes. Nothing else unblocked. No lock taken.
 2026-12-23 03:10 Cairo: idle run (all open PRs #22/#26/#30, M5-T03, prod Supabase, M3-T04 wait on Omar). Daily report SENT 12-23 (next after 03:00 on 12-24). No lock taken. Repo still public.
-2026-12-23 00:10 Cairo: added M4-T03b/M5-T01/M5-T02 to PLAN; dispatched M4-T03b (pushed to #30) and M5-T02 (#31 draft). Before 03:00, no report sent.
 ## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
 In flight (branches pushed or in progress, PRs may be open): agent/M1-T13 (core-loop e2e gate), agent/M2-T01 (signup tenant+trial), agent/M2-T02 (RLS policies).
 For each PR: review diff vs PLAN card, wait CI+Vercel green and mergeable_state clean, apply its migration to dev project gaqfxzgxuovtozuqrnmp ONLY and verify on real DB (DO block + RAISE EXCEPTION pattern), then squash-merge via gh api. M2-T02 needs a 2-tenant isolation test on dev.
