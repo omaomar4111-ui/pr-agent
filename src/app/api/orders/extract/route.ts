@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseClient';
 import { requireTenant } from '@/lib/auth/requireTenant';
 import { priceItems, matchProduct, type ProductRow } from '@/lib/orders/pricing';
 import { randomInt } from 'node:crypto';
+import { geminiGenerationConfig, geminiText, geminiUrl } from '@/lib/ai/models';
 
 export interface ExtractedOrder {
   customerName?: string;
@@ -87,18 +88,15 @@ ${textToAnalyze}
 `.trim();
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${apiKey}`, {
+        const res = await fetch(geminiUrl(), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           signal: controller.signal,
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json'
-            }
+            generationConfig: geminiGenerationConfig({ responseMimeType: 'application/json' })
           })
         });
 
@@ -106,7 +104,7 @@ ${textToAnalyze}
 
         if (res.ok) {
           const data = await res.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const rawText = geminiText(data);
           if (rawText) {
             extractedData = JSON.parse(rawText);
           } else {

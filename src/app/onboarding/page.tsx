@@ -1,15 +1,12 @@
 'use client';
 
-import { INSTAGRAM_UI } from '@/lib/features';
+import { INDUSTRY_KEYS, INDUSTRY_PACKS, type IndustryKey } from '@/lib/ai/industryPacks';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
   Sparkles, 
   Store, 
-  Phone, 
-  MapPin, 
-  CreditCard, 
   CheckCircle2, 
   ArrowLeft, 
   ArrowRight,
@@ -35,20 +32,15 @@ export default function MerchantOnboardingWizard() {
 
   // Step 1: Store & Industry
   const [storeName, setStoreName] = useState('');
-  const [industry, setIndustry] = useState<string>('fashion');
-  const [customIndustry, setCustomIndustry] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [instagramHandle, setInstagramHandle] = useState('');
+  const [industry, setIndustry] = useState<IndustryKey>('general');
 
   // Step 2: Shipping & Payment Rules
-  const [defaultShippingCost, setDefaultShippingCost] = useState('45');
-  const [paymentMethods, setPaymentMethods] = useState<string[]>(['cod', 'instapay']);
+  const [defaultShippingCost, setDefaultShippingCost] = useState('');
+  const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
   const [instapayAddress, setInstapayAddress] = useState('');
-  const [bostaApiKey, setBostaApiKey] = useState('');
 
   // Step 3: AI Brand Tone & Rules
   const [aiTone, setAiTone] = useState<'friendly_egyptian' | 'formal_arabic' | 'luxury_concierge'>('friendly_egyptian');
-  const [customKnowledge, setCustomKnowledge] = useState('الاستبدال والاسترجاع متاح خلال 14 يوم بشرط وجود التيكت الأصلي. خامات القطن ميلتون تركي 100%.');
 
   // Step 4: Final Connect State
   const [completedProfile, setCompletedProfile] = useState<{ storeName: string; tenantId?: string; industry: string; instapayAddress: string } | null>(null);
@@ -65,8 +57,8 @@ export default function MerchantOnboardingWizard() {
     soundFX.playPop();
 
     if (step === 1) {
-      if (!storeName.trim() || !phoneNumber.trim()) {
-        toast('error', 'يرجى إدخال اسم المتجر ورقم الواتساب للمتابعة');
+      if (!storeName.trim()) {
+        toast('error', 'يرجى إدخال اسم المتجر للمتابعة');
         return;
       }
       setStep(2);
@@ -80,21 +72,17 @@ export default function MerchantOnboardingWizard() {
   const handleSubmitOnboarding = async () => {
     setIsLoading(true);
     try {
-      const resolvedIndustry = industry === 'other' ? (customIndustry.trim() || 'مجال مخصص') : industry;
-
       const res = await fetch('/api/merchant/onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           storeName,
-          industry: resolvedIndustry,
-          phoneNumber,
-          instagramHandle,
-          defaultShippingCost: Number(defaultShippingCost) || 45,
+          industry,
+          defaultShippingCost:
+            INDUSTRY_PACKS[industry].hasShipping && defaultShippingCost !== '' ? Number(defaultShippingCost) : undefined,
           paymentMethods,
           instapayAddress,
-          aiTone,
-          bostaApiKey
+          aiTone
         })
       });
 
@@ -185,80 +173,26 @@ export default function MerchantOnboardingWizard() {
                 <div>
                   <label className="text-xs font-bold text-gray-300 block mb-2">مجال النشاط التجاري (Industry) *</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    {[
-                      { id: 'fashion', label: 'ملابس وأزياء', icon: '👗' },
-                      { id: 'real_estate', label: 'عقارات وتطوير (Real Estate)', icon: '🏢', highlight: true },
-                      { id: 'beauty', label: 'مستحضرات وتجميل', icon: '✨' },
-                      { id: 'electronics', label: 'إلكترونيات وجوالات', icon: '📱' },
-                      { id: 'home', label: 'ديكور ومفروشات', icon: '🛋️' },
-                      { id: 'food', label: 'مطاعم وكافيهات', icon: '🍔' },
-                      { id: 'other', label: 'مجال مخصص (اكتبه أنت)', icon: '✏️' }
-                    ].map((ind) => (
+                    {INDUSTRY_KEYS.map((key) => (
                       <button
-                        key={ind.id}
+                        key={key}
                         type="button"
                         onClick={() => {
-                          setIndustry(ind.id);
+                          setIndustry(key);
                           soundFX.playPop();
                         }}
-                        className={`p-3 rounded-xl border text-right transition-all flex items-center gap-2.5 ${
-                          industry === ind.id
+                        className={`p-3 rounded-xl border text-right transition-all ${
+                          industry === key
                             ? 'bg-purple-600/30 border-purple-500 text-white shadow-lg shadow-purple-600/20 ring-1 ring-purple-400'
-                            : ind.highlight 
-                              ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-300 hover:border-emerald-500/60'
-                              : 'bg-white/5 border-white/5 text-gray-400 hover:text-white'
+                            : 'bg-white/5 border-white/5 text-gray-400 hover:text-white'
                         }`}
                       >
-                        <span className="text-lg">{ind.icon}</span>
-                        <span className="text-xs font-bold">{ind.label}</span>
+                        <span className="text-xs font-bold">{INDUSTRY_PACKS[key].label}</span>
                       </button>
                     ))}
                   </div>
 
-                  {industry === 'other' && (
-                    <div className="mt-3 animate-fade-in">
-                      <input
-                        type="text"
-                        value={customIndustry}
-                        onChange={(e) => setCustomIndustry(e.target.value)}
-                        placeholder="اكتب مجالك بدقة (مثال: عيادات وأسنان، سياحة وحجوزات، كورسات تعليمية...)"
-                        className="w-full h-11 rounded-xl bg-purple-950/20 border border-purple-500/40 px-4 text-xs text-white focus:outline-none"
-                      />
-                    </div>
-                  )}
-
-                  {industry === 'real_estate' && (
-                    <div className="mt-3 p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 animate-fade-in">
-                      <ShieldCheck size={16} className="shrink-0 text-emerald-400" />
-                      <span>تم تفعيل قوالب تأهيل العملاء العقاريين (Budget, Location, Delivery Date) تلقائياً 🏢</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-bold text-gray-300 block mb-2">رقم الواتساب الأساسي للبيزنس *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="01012345678"
-                      className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
-                    />
-                  </div>
-                  {INSTAGRAM_UI && (
-                  <div>
-                    <label className="text-xs font-bold text-gray-300 block mb-2">حساب إنستجرام (اختياري)</label>
-                    <input
-                      type="text"
-                      value={instagramHandle}
-                      onChange={(e) => setInstagramHandle(e.target.value)}
-                      placeholder="@yourbrand"
-                      className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
-                    />
-                  </div>
-                  )}
+                  <p className="mt-3 text-xs text-emerald-300">هدف المساعد: {INDUSTRY_PACKS[industry].goal}</p>
                 </div>
               </div>
 
@@ -325,28 +259,17 @@ export default function MerchantOnboardingWizard() {
                   </div>
                 )}
 
-                <div className="grid sm:grid-cols-2 gap-4">
+                {INDUSTRY_PACKS[industry].hasShipping && (
                   <div>
-                    <label className="text-xs font-bold text-gray-300 block mb-2">سعر الشحن القياسي (ج.م)</label>
+                    <label className="text-xs font-bold text-gray-300 block mb-2">سعر الشحن / التوصيل (ج.م) - اختياري</label>
                     <input
                       type="number"
                       value={defaultShippingCost}
                       onChange={(e) => setDefaultShippingCost(e.target.value)}
-                      placeholder="45"
                       className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
                     />
                   </div>
-                  <div>
-                    <label className="text-xs font-bold text-gray-300 block mb-2">مفتاح ربط بوسطة (Bosta API Key) اختياري</label>
-                    <input
-                      type="text"
-                      value={bostaApiKey}
-                      onChange={(e) => setBostaApiKey(e.target.value)}
-                      placeholder="bst_live_..."
-                      className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 font-mono text-xs"
-                    />
-                  </div>
-                </div>
+                )}
               </div>
 
               <div className="pt-4 flex items-center justify-between">
@@ -374,7 +297,7 @@ export default function MerchantOnboardingWizard() {
               <div className="space-y-2">
                 <span className="text-xs font-bold text-emerald-400 tracking-wide uppercase">✦ ذكاء البراند المخصص</span>
                 <h2 className="text-2xl sm:text-3xl font-black text-white">كيف يتحدث الإيجنت مع زبائنك؟</h2>
-                <p className="text-sm text-gray-400">حدد اللهجة والتعليمات التي سيلتزم بها المساعد 100%.</p>
+                <p className="text-sm text-gray-400">حدد نبرة الرد التي سيلتزم بها المساعد 100%.</p>
               </div>
 
               <div className="space-y-5 pt-2">
@@ -404,17 +327,6 @@ export default function MerchantOnboardingWizard() {
                       </button>
                     ))}
                   </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-gray-300 block mb-2">تعليمات وسياسات إضافية (Store Knowledge)</label>
-                  <textarea
-                    rows={4}
-                    value={customKnowledge}
-                    onChange={(e) => setCustomKnowledge(e.target.value)}
-                    placeholder="اكتب هنا أي معلومات خاصة بالخامة، أوقات العمل، سياسة الاسترجاع..."
-                    className="w-full rounded-xl bg-black/40 border border-white/10 p-4 text-xs text-white focus:outline-none focus:border-purple-500 leading-relaxed font-sans"
-                  />
                 </div>
               </div>
 
@@ -477,7 +389,7 @@ export default function MerchantOnboardingWizard() {
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-400">مجال المتجر:</span>
-                  <span className="text-white font-medium">{completedProfile.industry}</span>
+                  <span className="text-white font-medium">{INDUSTRY_PACKS[industry].label}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-400">حساب إنستاباي المعتمد:</span>

@@ -1,19 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
-import { instagramEnabled } from '@/lib/features';
 
 export interface MerchantOnboardingPayload {
   storeName: string;
   industry: string;
-  phoneNumber: string;
-  instagramHandle?: string;
-  shippingGovernorates?: string[];
   defaultShippingCost?: number;
   paymentMethods?: string[];
   instapayAddress?: string;
   aiTone?: 'friendly_egyptian' | 'formal_arabic' | 'luxury_concierge';
-  autoDispatchShipping?: boolean;
 }
 
 /**
@@ -28,11 +23,10 @@ export async function POST(req: NextRequest) {
 
     const b: MerchantOnboardingPayload = await req.json();
     const storeName = typeof b.storeName === 'string' ? b.storeName.trim() : '';
-    const phoneNumber = typeof b.phoneNumber === 'string' ? b.phoneNumber.trim() : '';
     const industry = typeof b.industry === 'string' ? b.industry.trim() : '';
-    if (!storeName || !phoneNumber || !industry) {
+    if (!storeName || !industry) {
       return NextResponse.json(
-        { success: false, error: 'اسم المتجر، رقم الهاتف، والمجال مطلوبين لإتمام إعداد الحساب' },
+        { success: false, error: 'اسم المتجر والمجال مطلوبين لإتمام إعداد الحساب' },
         { status: 400 }
       );
     }
@@ -62,15 +56,12 @@ export async function POST(req: NextRequest) {
     );
     if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
 
-    const handle = instagramEnabled() && b.instagramHandle ? `@${b.instagramHandle.replace('@', '')}` : undefined;
     return NextResponse.json({
       success: true,
       tenantId: ctx.tenantId,
       profile: {
         storeName,
         industry,
-        phoneNumber,
-        instagramHandle: handle,
         instapayAddress: b.instapayAddress ?? '',
         aiTone: tone,
       },

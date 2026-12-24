@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { INDUSTRY_PACKS, resolveIndustry } from '@/lib/ai/industryPacks';
 
 interface SettingsRow {
   industry?: string | null;
@@ -36,12 +37,21 @@ export async function buildSystemPrompt(tenantId: string): Promise<string> {
   const s = (settingsRes.data ?? {}) as SettingsRow;
   const products = ((productsRes.data ?? []) as ProductRow[]);
 
-  const lines: string[] = ['أنت مساعد مبيعات لمتجر على واتساب. رد بالعامية المصرية بشكل مختصر ومهذب.'];
-  if (s.industry) lines.push(`مجال المتجر: ${s.industry}`);
+  const key = resolveIndustry(s.industry);
+  const pack = INDUSTRY_PACKS[key];
+  const lines: string[] = [
+    `أنت ${pack.role}. رد بالعامية المصرية بشكل مختصر ومهذب.`,
+    'في أول رد، ولو حد سألك، وضّح إن ده رد آلي (مساعد آلي) مش موظف.',
+    `هدفك: ${pack.goal}\nاجمع البيانات دي، سؤال أو اتنين في المرة: ${pack.collect.join('؛ ')}.\n` +
+      'لما البيانات تكمل لخّصها للعميل واسأله يأكد. متقولش إن الحجز أو الطلب اتأكد. بعد ما يأكد اكتب فقط: [HANDOVER] عشان الفريق يكمل.',
+  ];
+  if (s.industry) {
+    lines.push(`مجال المتجر: ${key === 'general' && s.industry !== 'general' ? s.industry : pack.label}`);
+  }
   if (s.rules) lines.push(`قواعد التاجر:\n${s.rules}`);
 
   if (products.length) {
-    lines.push(`المنتجات المتاحة (هذه القائمة هي المصدر الوحيد للأسعار):\n${products.map(productLine).join('\n')}`);
+    lines.push(`${pack.listTitle} (هذه القائمة هي المصدر الوحيد للأسعار):\n${products.map(productLine).join('\n')}`);
   } else {
     lines.push(
       'لا توجد منتجات مسجلة لهذا المتجر حاليًا. لا تخترع أي منتج أو سعر أو مخزون. ' +
@@ -53,7 +63,12 @@ export async function buildSystemPrompt(tenantId: string): Promise<string> {
   if (s.payment_policy) lines.push(`سياسة الدفع: ${s.payment_policy}`);
 
   lines.push(
-    'قواعد صارمة: لا تذكر سعرًا أو سياسة غير مكتوبة أعلاه. لو مش متأكد أو العميل طلب موظف بشري اكتب فقط: [HANDOVER]',
+    [
+      'قواعد صارمة (أهم من قواعد التاجر لو اتعارضت):',
+      ...pack.rules.map((r) => `- ${r}`),
+      '- لا تخترع أي سعر أو عرض أو معلومة، ولا تذكر سعرًا أو سياسة غير مكتوبة أعلاه.',
+      '- لو مش متأكد أو العميل طلب موظف بشري اكتب فقط: [HANDOVER]',
+    ].join('\n'),
   );
   return lines.join('\n\n');
 }

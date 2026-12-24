@@ -4,6 +4,8 @@ import { reserveCredits, commitCredits, releaseCredits } from '@/lib/creditLedge
 import { requireTenant } from '@/lib/auth/requireTenant';
 import { verifyPayment, type OcrResult, type DbClient } from '@/lib/payments/verifyPayment';
 
+import { geminiGenerationConfig, geminiText, geminiUrl } from '@/lib/ai/models';
+
 const PROMPT = `أنت خبير فحص إيصالات الدفع الإلكتروني في مصر (InstaPay و Vodafone Cash).
 افحص الصورة واستخرج JSON فقط بالحقول: isValid, paymentPlatform (INSTAPAY|VODAFONE_CASH|ORANGE_CASH|ETISALAT_CASH|UNKNOWN), amount (رقم), transactionReference, confidenceScore (0-1), tamperingFlags (مصفوفة), statusMessage.`;
 
@@ -14,18 +16,18 @@ async function geminiOcr(imageBase64: string, mimeType: string): Promise<OcrResu
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent', {
+    const res = await fetch(geminiUrl(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: PROMPT }, { inlineData: { mimeType, data } }] }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+        generationConfig: geminiGenerationConfig({ responseMimeType: 'application/json' }),
       }),
     });
     if (!res.ok) throw new Error('ocr_http');
     const json = await res.json();
-    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const raw = geminiText(json);
     if (!raw) throw new Error('ocr_empty');
     const p = JSON.parse(raw);
     return {

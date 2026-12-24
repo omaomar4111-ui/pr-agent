@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { geminiGenerationConfig, geminiModel, groqModel, groqModelParams } from "@/lib/ai/models";
 
 type LLMProvider = "gemini" | "groq" | "fallback";
 
@@ -26,7 +27,7 @@ export class LLMRouter {
     const start = Date.now();
     if (!gemini) throw new Error("Gemini API key missing");
 
-    const model = gemini.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = gemini.getGenerativeModel({ model: geminiModel(), generationConfig: geminiGenerationConfig() });
     const result = await model.generateContent([
       prompt,
       { inlineData: { data: imageBase64, mimeType } },
@@ -61,7 +62,7 @@ export class LLMRouter {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              model: "llama-3.1-8b-instant",
+              ...groqModelParams(),
               messages: [
                 { role: "system", content: systemPrompt },
                 ...history.map((h) => ({
@@ -71,18 +72,15 @@ export class LLMRouter {
                 { role: "user", content: userMessage },
               ],
               temperature: 0.7,
-              max_tokens: 500,
             }),
           }
         );
 
         if (response.ok) {
           const data = await response.json();
-          return {
-            text: data.choices[0].message.content,
-            provider: "groq",
-            latencyMs: Date.now() - start,
-          };
+          const text = data.choices?.[0]?.message?.content;
+          // Empty content (token limit spent on reasoning) falls through to Gemini.
+          if (text) return { text, provider: "groq", latencyMs: Date.now() - start };
         }
       } catch (err) {
         console.warn("Groq failed, trying Gemini:", err);
@@ -93,8 +91,9 @@ export class LLMRouter {
     if (gemini) {
       try {
         const model = gemini.getGenerativeModel({
-          model: "gemini-1.5-flash",
+          model: geminiModel(),
           systemInstruction: systemPrompt,
+          generationConfig: geminiGenerationConfig(),
         });
         const chat = model.startChat({
           history: history.map((h) => ({
@@ -141,6 +140,6 @@ export async function routeLLMCompletion(
   return {
     text: res.text,
     provider: res.provider,
-    model: res.provider === 'groq' ? 'llama-3.1-8b-instant' : (res.provider === 'gemini' ? 'gemini-1.5-flash' : 'static_fallback')
+    model: res.provider === 'groq' ? groqModel() : (res.provider === 'gemini' ? geminiModel() : 'static_fallback')
   };
 }

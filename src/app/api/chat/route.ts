@@ -3,6 +3,7 @@ import { AGENTS } from '@/data/agents';
 import { moderateMessage } from '@/lib/aiModerator';
 import { DEMO_TENANT_ID, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS } from '@/lib/demoRateLimit';
 import { rateLimit } from '@/lib/rateLimit';
+import { geminiGenerationConfig, geminiText, geminiUrl } from '@/lib/ai/models';
 
 export async function POST(req: NextRequest) {
   try {
@@ -75,16 +76,13 @@ ${activeAgent.system_prompt}
     // 4. Invoke Gemini with Dynamic Instruction
     if (apiKey) {
       try {
-        const targetModel = isComplexQuery ? 'gemini-1.5-pro' : 'gemini-1.5-flash';
         const controller = new AbortController();
-        const timeoutMs = isComplexQuery ? 8000 : 4500;
+        const timeoutMs = 8000;
         const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`;
-
-        const res = await fetch(geminiUrl, {
+        const res = await fetch(geminiUrl(), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           signal: controller.signal,
           body: JSON.stringify({
             contents: [
@@ -93,10 +91,7 @@ ${activeAgent.system_prompt}
                 parts: [{ text: `${dynamicSystemPrompt}\n\nرسالة العميل:\n"${cleanMsg}"` }]
               }
             ],
-            generationConfig: {
-              temperature: 0.6,
-              maxOutputTokens: 120,
-            }
+            generationConfig: geminiGenerationConfig()
           })
         });
 
@@ -104,7 +99,7 @@ ${activeAgent.system_prompt}
 
         if (res.ok) {
           const data = await res.json();
-          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          const reply = geminiText(data).trim();
           if (reply) {
             return NextResponse.json({
               reply,
