@@ -69,7 +69,7 @@ export default function SettingsPage() {
 
   // API & Webhook State
   const [apiKey, setApiKey] = useState("pr_live_4a82b998f5f51a843cbb0eb28cb1d8e");
-  const webhookUrl = "https://pr-agent-ai.vercel.app/api/webhooks/meta";
+  const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL || "https://pr-agent.vercel.app"}/api/webhooks/whatsapp`;
   const [webhookEvents, setWebhookEvents] = useState<string[]>([
     "messages",
     "comments",
