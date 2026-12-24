@@ -92,6 +92,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className="bg-[#0B0F17] text-white font-sans antialiased min-h-screen pb-16 md:pb-0">
+        {/* usePathname suspends on routes with runtime params (/c/[slug]). */}
         <Suspense fallback={null}>
           <AppNavigation />
         </Suspense>
@@ -102,9 +103,7 @@ export default function RootLayout({
         <DeviceTelemetryTracker />
         <PwaInstallPrompt />
         <ToastContainer />
-        <Suspense fallback={null}>
-          <CommandPalette />
-        </Suspense>
+        <CommandPalette />
       </body>
     </html>
   );

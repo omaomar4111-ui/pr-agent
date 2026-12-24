@@ -19,7 +19,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
     const msgs = await supabaseAdmin
       .from('messages')
-      .select('id, conversation_id, sender_type, direction, content, status, created_at, reply_kind')
+      .select('id, conversation_id, sender_type, direction, content, status, created_at')
       .eq('conversation_id', id)
       .order('created_at', { ascending: true })
       .limit(500);

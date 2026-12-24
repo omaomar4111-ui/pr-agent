@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import {
   Search,
@@ -15,10 +15,11 @@ import {
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const hidden = usePathname().startsWith("/c/");
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      // Not on the public customer chat page.
+      if (window.location.pathname.startsWith("/c/")) return;
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((o) => !o);
@@ -28,7 +29,7 @@ export function CommandPalette() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  if (!open || hidden) return null;
+  if (!open) return null;
 
   const navigateTo = (path: string) => {
     setOpen(false);

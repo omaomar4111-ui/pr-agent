@@ -1,6 +1,6 @@
 -- Manual staff reply: queue a human-written message through the outbox. No AI credits are involved
 -- (drain only commits/releases reservations for 'reply:' keys). Idempotent file; not applied anywhere.
--- reply_kind='manual' marks the message as written by staff (reply_to_message_id stays NULL).
+-- sender_type='system' + direction='outbound' marks a message written by staff (AI replies are 'agent').
 CREATE OR REPLACE FUNCTION enqueue_manual_reply(
   p_tenant_id UUID,
   p_conversation_id UUID,
@@ -52,8 +52,8 @@ BEGIN
     RETURN;
   END IF;
 
-  INSERT INTO messages (conversation_id, connection_id, sender_type, kind, content, direction, status, reply_kind)
-  VALUES (p_conversation_id, v_conn, 'agent', 'text', p_content, 'outbound', 'queued', 'manual')
+  INSERT INTO messages (conversation_id, connection_id, sender_type, kind, content, direction, status)
+  VALUES (p_conversation_id, v_conn, 'system', 'text', p_content, 'outbound', 'queued')
   RETURNING id INTO v_msg;
 
   INSERT INTO outbox (tenant_id, connection_id, conversation_id, message_id, payload, idempotency_key)

@@ -33,8 +33,9 @@ describe('chat link', () => {
 
 describe('staff messages', () => {
   it('show as human, AI messages as bot', () => {
-    const row = { id: 'm', conversation_id: 'c', sender_type: 'agent', direction: 'outbound', content: 'x' };
-    expect(toInboxMessage({ ...row, reply_kind: 'manual' }).senderType).toBe('human');
-    expect(toInboxMessage({ ...row, reply_kind: 'reply' }).senderType).toBe('bot');
+    const row = { id: 'm', conversation_id: 'c', direction: 'outbound', content: 'x' };
+    const staff = toInboxMessage({ ...row, sender_type: 'system' });
+    expect(staff).toMatchObject({ senderType: 'human', outbound: true });
+    expect(toInboxMessage({ ...row, sender_type: 'agent' }).senderType).toBe('bot');
   });
 });
