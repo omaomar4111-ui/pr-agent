@@ -1,10 +1,12 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
+import { serverSecret } from './serverSecret';
+
 const IV_LEN = 12;
 const TAG_LEN = 16;
 
 function getKey(): Buffer {
-  const raw = process.env.CHANNEL_SECRET_KEY;
+  const raw = serverSecret('CHANNEL_SECRET_KEY');
   if (!raw) throw new Error('CHANNEL_SECRET_KEY is not set');
   const candidates = [Buffer.from(raw, 'base64'), Buffer.from(raw, 'hex'), Buffer.from(raw, 'utf8')];
   const key = candidates.find((b) => b.length === 32);

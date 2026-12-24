@@ -5,13 +5,14 @@ import nodemailer from "nodemailer";
 import { rateLimit } from "@/lib/rateLimit";
 import { otpStore, OtpStoreError } from "@/lib/auth/otpStore";
 import { logAudit } from "@/lib/audit";
+import { serverSecret } from "@/lib/serverSecret";
 import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { signupMerchant, type SignupClient } from "@/lib/auth/signup";
 import { mintSession, setSessionCookies, type SessionAdminClient, type SessionTokens } from "@/lib/auth/session";
 
 /** Keyed hash (server pepper) for stored identifiers and codes. */
 function keyedHash(value: string): string {
-  const pepper = process.env.OTP_PEPPER_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-only-otp-pepper");
+  const pepper = serverSecret("OTP_PEPPER_SECRET") || (process.env.NODE_ENV === "production" ? "" : "dev-only-otp-pepper");
   if (!pepper) throw new Error("OTP_PEPPER_SECRET is required in production");
   return createHmac("sha256", pepper).update(value).digest("hex");
 }

@@ -1,11 +1,12 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { serverSecret } from '../serverSecret';
 
 export const VISITOR_COOKIE = 'pr_web_visitor';
 export const VISITOR_TTL_SECONDS = 90 * 24 * 60 * 60;
 
 /** Signing key derived from CHANNEL_SECRET_KEY with its own label, so no extra env var is needed. */
 function key(): Buffer {
-  const raw = process.env.CHANNEL_SECRET_KEY;
+  const raw = serverSecret('CHANNEL_SECRET_KEY');
   if (!raw) throw new Error('CHANNEL_SECRET_KEY is not set');
   return createHmac('sha256', raw).update('web-visitor-cookie-v1').digest();
 }
