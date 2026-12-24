@@ -28,6 +28,7 @@ export interface MessageRow {
   direction?: string | null;
   content: string;
   status?: string | null;
+  reply_kind?: string | null;
   created_at?: string | null;
 }
 
@@ -55,7 +56,7 @@ export function toInboxMessage(row: MessageRow, outbox?: { id: string; status: s
   return {
     id: row.id,
     conversationId: row.conversation_id,
-    senderType: row.sender_type === 'customer' ? 'customer' : row.sender_type === 'agent' ? 'bot' : 'human',
+    senderType: row.sender_type === 'customer' ? 'customer' : row.sender_type === 'agent' && row.reply_kind !== 'manual' ? 'bot' : 'human',
     outbound: row.sender_type !== 'customer' && (outbound || row.sender_type !== 'customer'),
     content: row.content,
     createdAt: row.created_at ?? new Date(0).toISOString(),

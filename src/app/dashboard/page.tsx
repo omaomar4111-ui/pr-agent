@@ -9,13 +9,10 @@ import {
   Clock,
   CheckCircle,
   Truck,
-  ArrowUpRight,
   RefreshCw,
   MessageSquare,
-  Bot,
   ExternalLink,
   ShieldCheck,
-  Zap,
   Filter,
   Check,
   X,
@@ -23,9 +20,11 @@ import {
   Search
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { toast } from '@/components/ui/Toast';
 import { GlowingSpotlightCard } from '@/components/GlowingSpotlightCard';
 import { AnimatedTabs } from '@/components/AnimatedTabs';
 import { NumberTicker } from '@/components/NumberTicker';
+import { ChatLinkCard } from '@/components/ChatLinkCard';
 
 interface Order {
   id: string;
@@ -63,7 +62,8 @@ interface DashboardData {
     instapayPending: number;
     aiHandledRate?: number;
   };
-  channels?: { name: string; conversations: number }[];
+  slug?: string | null;
+  channels?: { name: string; active: boolean }[];
 }
 
 export default function MerchantDashboard() {
@@ -103,11 +103,16 @@ export default function MerchantDashboard() {
   const handleApprovePayment = async (txId: string, orderId: string) => {
     setApprovingId(txId);
     try {
-      await fetch('/api/payments/verify', {
+      const res = await fetch('/api/payments/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ txId, orderId, action: 'approve' })
       });
+
+      if (!res.ok) {
+        toast('error', 'معرفناش نعتمد التحويل، جرب تاني');
+        return;
+      }
 
       // Celebration effect
       confetti({
@@ -130,6 +135,7 @@ export default function MerchantDashboard() {
       }
     } catch (err) {
       console.error(err);
+      toast('error', 'معرفناش نعتمد التحويل، جرب تاني');
     } finally {
       setApprovingId(null);
     }
@@ -156,13 +162,9 @@ export default function MerchantDashboard() {
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
               لوحة تحكم المتجر والعمليات
             </h1>
-            <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live Production
-            </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            متابعة فورية للمبيعات، إشعارات إنستاباي الذكية، وحركات الشحن التلقائية عبر الوكلاء.
+            متابعة المبيعات والطلبات والمحادثات.
           </p>
         </div>
 
@@ -188,18 +190,15 @@ export default function MerchantDashboard() {
             <MessageSquare size={14} />
             المحادثات الموحدة
           </Link>
-          <Link
-            href="/fleet"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium transition"
-          >
-            <Bot size={14} className="text-purple-400" />
-            غرفة الوكلاء (Fleet)
-          </Link>
         </div>
       </div>
 
+      <div className="relative z-10 mt-6">
+        <ChatLinkCard slug={data?.slug} />
+      </div>
+
       {/* KPI Stats Grid with Motion & Spotlight */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 my-8">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 my-8">
         <GlowingSpotlightCard spotlightColor="rgba(16, 185, 129, 0.18)">
           <div className="flex items-center justify-between text-slate-400 mb-3">
             <span className="text-xs font-medium">مبيعات اليوم المحققة</span>
@@ -208,26 +207,23 @@ export default function MerchantDashboard() {
             </div>
           </div>
           <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-white flex items-baseline gap-1">
-            <NumberTicker value={data?.stats?.todayRevenue || 28450} />
+            <NumberTicker value={data?.stats?.todayRevenue ?? 0} />
             <span className="text-xs text-slate-400 font-sans">ج.م</span>
-          </div>
-          <div className="text-[11px] text-emerald-400 mt-2 flex items-center gap-1 font-mono">
-            <ArrowUpRight size={12} /> +18.4% مقارنة بالأمس
           </div>
         </GlowingSpotlightCard>
 
         <GlowingSpotlightCard spotlightColor="rgba(168, 85, 247, 0.2)">
           <div className="flex items-center justify-between text-slate-400 mb-3">
-            <span className="text-xs font-medium">إجمالي الطلبات اليوم</span>
+            <span className="text-xs font-medium">إجمالي الطلبات</span>
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
               <ShoppingBag size={16} />
             </div>
           </div>
           <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-white">
-            <NumberTicker value={data?.stats?.totalOrders || 142} />
+            <NumberTicker value={data?.stats?.totalOrders ?? 0} />
           </div>
           <div className="text-[11px] text-slate-400 mt-2">
-            منها {data?.stats?.pendingOrders || 9} طلبات قيد إتمام الدفع
+            منها {data?.stats?.pendingOrders ?? 0} طلبات قيد إتمام الدفع
           </div>
         </GlowingSpotlightCard>
 
@@ -239,25 +235,7 @@ export default function MerchantDashboard() {
             </div>
           </div>
           <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-amber-400">
-            <NumberTicker value={data?.stats?.instapayPending || 4} />
-          </div>
-          <div className="text-[11px] text-amber-400/80 mt-2">
-            تم التعرف الذاتي بدقة 98%
-          </div>
-        </GlowingSpotlightCard>
-
-        <GlowingSpotlightCard spotlightColor="rgba(99, 102, 241, 0.2)">
-          <div className="flex items-center justify-between text-slate-400 mb-3">
-            <span className="text-xs font-medium">نسبة الإغلاق الآلي (AI)</span>
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400">
-              <Zap size={16} />
-            </div>
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-indigo-400">
-            {data?.stats?.aiHandledRate != null ? `${data.stats.aiHandledRate}%` : '—'}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-2">
-            يُحسب من المحادثات الفعلية
+            <NumberTicker value={data?.stats?.instapayPending ?? 0} />
           </div>
         </GlowingSpotlightCard>
       </div>
@@ -270,7 +248,7 @@ export default function MerchantDashboard() {
             <div className="p-5 border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h2 className="text-base font-bold text-slate-100">أحدث طلبات المتجر</h2>
-                <p className="text-xs text-slate-400 mt-0.5">استخراج فوري للبيانات من المحادثات وتجهيز بوالص الشحن</p>
+                <p className="text-xs text-slate-400 mt-0.5">آخر 10 طلبات</p>
               </div>
 
               {/* Search Bar */}
@@ -371,7 +349,7 @@ export default function MerchantDashboard() {
                 <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                 <h3 className="text-sm font-bold">تحويلات إنستاباي المعلقة</h3>
               </div>
-              <span className="text-[11px] font-mono text-slate-400">OCR Verifier</span>
+              
             </div>
 
             <div className="space-y-3 mt-4">
@@ -420,17 +398,23 @@ export default function MerchantDashboard() {
 
           {/* Connected Channels */}
           <div className="rounded-2xl bg-white/[0.02] border border-white/5 p-5 backdrop-blur-xl">
-            <h3 className="text-sm font-bold pb-3 border-b border-white/5">القنوات المتصلة (Omnichannel)</h3>
+            <h3 className="text-sm font-bold pb-3 border-b border-white/5">القنوات</h3>
             <div className="space-y-3 mt-4">
-              {data?.channels?.map((ch, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <span className="text-xs font-medium text-slate-200">{ch.name}</span>
+              {data?.channels?.length ? (
+                data.channels.map((ch, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`w-2 h-2 rounded-full ${ch.active ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                      <span className="text-xs font-medium text-slate-200">{ch.name === 'web' ? 'شات الويب' : 'واتساب'}</span>
+                    </div>
+                    <span className="text-[11px] text-slate-400">{ch.active ? 'شغالة' : 'مش متوصلة'}</span>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-400">{ch.conversations} محادثة</span>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-xs text-slate-400">
+                  ابدأ برابط الشات بتاعك. <Link href="/channels" className="text-purple-300 hover:underline">تفاصيل القنوات</Link>
+                </p>
+              )}
             </div>
           </div>
         </div>

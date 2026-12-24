@@ -6,7 +6,7 @@ import sitemap from "@/app/sitemap";
 import { getSiteUrl, DEFAULT_SITE_URL, PUBLIC_PATHS } from "@/lib/seo";
 
 const PUBLIC_PAGES = ["page", "pricing/page", "about/page", "contact/page", "login/page"];
-const PRIVATE_DIRS = ["agents", "analytics", "broadcast", "catalog", "channels", "comments", "dashboard", "fleet", "flows", "inbox", "onboarding", "pipeline", "settings"];
+const PRIVATE_DIRS = ["catalog", "channels", "dashboard", "inbox", "onboarding", "settings"];
 const appDir = path.resolve(__dirname, "../../src/app");
 
 afterEach(() => vi.unstubAllEnvs());

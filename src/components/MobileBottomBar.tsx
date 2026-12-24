@@ -3,26 +3,20 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  Inbox, 
-  Workflow, 
-  Kanban, 
-  BarChart3, 
-  Share2, 
-  Sparkles,
-  Home
-} from "lucide-react";
+import { Inbox, LayoutDashboard, Package, Settings, Share2 } from "lucide-react";
 import { soundFX } from "@/lib/soundFX";
 
 export function MobileBottomBar() {
   const pathname = usePathname();
 
+  if (["/", "/login", "/pricing", "/about"].includes(pathname) || pathname.startsWith("/c/")) return null;
+
   const navItems = [
-    { href: "/", label: "الرئيسية", icon: Home },
-    { href: "/inbox", label: "الرسائل", icon: Inbox, badge: "AI" },
-    { href: "/flows", label: "الأتمتة", icon: Workflow },
-    { href: "/pipeline", label: "الطلبات", icon: Kanban },
+    { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+    { href: "/inbox", label: "الرسائل", icon: Inbox },
+    { href: "/catalog", label: "الكتالوج", icon: Package },
     { href: "/channels", label: "القنوات", icon: Share2 },
+    { href: "/settings", label: "الإعدادات", icon: Settings },
   ];
 
   return (
@@ -45,11 +39,6 @@ export function MobileBottomBar() {
             >
               <div className="relative">
                 <Icon size={20} className={isActive ? "text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]" : "text-gray-400"} />
-                {item.badge && (
-                  <span className="absolute -top-1 -right-2 px-1 py-0.2 rounded-full bg-gradient-to-r from-purple-600 to-pink-500 text-[8px] font-mono text-white font-bold leading-none">
-                    {item.badge}
-                  </span>
-                )}
               </div>
               <span className="text-[10px] mt-1 font-sans">{item.label}</span>
               {isActive && (

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Inter, Tajawal } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/seo";
@@ -91,13 +92,19 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className="bg-[#0B0F17] text-white font-sans antialiased min-h-screen pb-16 md:pb-0">
-        <AppNavigation />
+        <Suspense fallback={null}>
+          <AppNavigation />
+        </Suspense>
         {children}
-        <MobileBottomBar />
+        <Suspense fallback={null}>
+          <MobileBottomBar />
+        </Suspense>
         <DeviceTelemetryTracker />
         <PwaInstallPrompt />
         <ToastContainer />
-        <CommandPalette />
+        <Suspense fallback={null}>
+          <CommandPalette />
+        </Suspense>
       </body>
     </html>
   );

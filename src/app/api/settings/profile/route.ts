@@ -1,7 +1,20 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
-import { patchTenantSettings } from '@/lib/tenantSettings';
+import { patchTenantSettings, readTenantSettings } from '@/lib/tenantSettings';
+
+export async function GET() {
+  try {
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    const { data, error } = await supabaseAdmin.from('tenants').select('name, slug').eq('id', ctx.tenantId).maybeSingle();
+    if (error || !data) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
+    const profile = ((await readTenantSettings(ctx.tenantId)).profile ?? {}) as { phone?: string };
+    return NextResponse.json({ success: true, profile: { name: data.name ?? '', phone: profile.phone ?? '', email: ctx.email }, slug: data.slug });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
+  }
+}
 
 export async function PATCH(request: Request) {
   try {

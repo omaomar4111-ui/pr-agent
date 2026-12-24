@@ -49,6 +49,8 @@ export async function GET() {
       .select('provider, status')
       .eq('tenant_id', tenantId);
 
+    const { data: tenant } = await supabaseAdmin.from('tenants').select('slug').eq('id', tenantId).maybeSingle();
+
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -71,6 +73,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
+      slug: (tenant?.slug as string | undefined) ?? null,
       stats: {
         todayRevenue: sum(live.filter((o) => new Date(o.created_at).getTime() >= startOfDay)),
         monthlyRevenue: sum(live.filter((o) => new Date(o.created_at).getTime() >= startOfMonth)),

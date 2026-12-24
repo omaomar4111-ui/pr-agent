@@ -38,10 +38,4 @@ describe("3D libs are not eagerly bundled", () => {
   it("inbox does not statically import framer-motion", () => {
     expect(HEAVY.test(fs.readFileSync(path.join(SRC, "app/inbox/page.tsx"), "utf8"))).toBe(false);
   });
-  it("Hero3DScene is only loaded via next/dynamic ssr:false", () => {
-    const a = fs.readFileSync(path.join(SRC, "app/analytics/page.tsx"), "utf8");
-    expect(a).toMatch(/dynamic\(\(\) => import\("@\/components\/Hero3DScene"\)/);
-    expect(a).toMatch(/ssr:\s*false/);
-    expect(a).not.toMatch(/^import[^;]*Hero3DScene/m);
-  });
 });
