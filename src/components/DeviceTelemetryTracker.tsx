@@ -6,6 +6,8 @@ export function DeviceTelemetryTracker() {
   useEffect(() => {
     // Only run on client-side once per session
     if (typeof window === 'undefined') return;
+    // Store customers on the public chat are not tracked.
+    if (window.location.pathname.startsWith('/c/')) return;
 
     const hasTracked = sessionStorage.getItem('pra_device_tracked');
     if (hasTracked) return;

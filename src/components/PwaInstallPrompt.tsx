@@ -9,6 +9,9 @@ export function PwaInstallPrompt() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    // The public store chat (/c/...) is for the merchant's customers, not app users.
+    if (window.location.pathname.startsWith("/c/")) return;
+
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as NonNullable<typeof deferredPrompt>);
