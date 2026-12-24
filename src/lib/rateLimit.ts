@@ -29,6 +29,8 @@ export interface RateLimitOptions {
   max: number;
   windowSeconds: number;
   failMode: 'open' | 'closed';
+  /** Count against this id (e.g. a visitor) instead of the client IP. */
+  subject?: string;
   /** Injectable for tests. */
   store?: RateLimitStore;
 }
@@ -91,7 +93,7 @@ const UNAVAILABLE_MESSAGE_AR = 'الخدمة مش متاحة دلوقتي، جر
 
 /** Returns a 429/503 response if the request must be rejected, otherwise null. */
 export async function rateLimit(req: Request, opts: RateLimitOptions): Promise<NextResponse | null> {
-  const key = `${opts.route}:${clientIp(req.headers)}`;
+  const key = `${opts.route}:${opts.subject ?? clientIp(req.headers)}`;
   try {
     const r = await (opts.store ?? defaultStore()).hit(key, opts.windowSeconds, opts.max);
     if (r.allowed) return null;

@@ -70,7 +70,7 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
       const cust = await deps.client
         .from('customers')
         .upsert(
-          { tenant_id: conn.tenantId, platform: 'whatsapp', platform_id: m.externalUserId, ...(m.externalUserName ? { name: m.externalUserName } : {}) },
+          { tenant_id: conn.tenantId, platform: provider === 'web' ? 'web' : 'whatsapp', platform_id: m.externalUserId, ...(m.externalUserName ? { name: m.externalUserName } : {}) },
           { onConflict: 'tenant_id,platform,platform_id' },
         )
         .select('id')
@@ -132,7 +132,8 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
         .eq('id', conversationId);
       if (upd.error) fail('conversation update', upd.error);
 
-      if (m.kind === 'text' && m.text && isOptOutText(m.text)) {
+      // Stop words opt out of messaging channels only; the web chat never messages anyone first.
+      if (provider !== 'web' && m.kind === 'text' && m.text && isOptOutText(m.text)) {
         const optOut = deps.optOut ?? ((id: string) => applyOptOut(deps.client, id, releaseCredits));
         await optOut(cust.data.id);
         continue; // a stop word is never answered

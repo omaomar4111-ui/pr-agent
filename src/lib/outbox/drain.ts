@@ -4,6 +4,7 @@ import { commitCredits, releaseCredits } from '@/lib/creditLedger';
 import { getChannelConnectionById } from '@/lib/channels/resolveTenant';
 import { cloudApiProvider } from '@/lib/channels/cloudApi';
 import { evolutionProvider } from '@/lib/channels/evolution';
+import { webProvider } from '@/lib/channels/web';
 import type { ChannelConnection, ChannelProvider, ProviderKind, SendResult } from '@/lib/channels/types';
 
 export type DrainResult = { sent: number; retried: number; dead: number };
@@ -127,7 +128,7 @@ export const drainOutbox: DrainFn = (opts) =>
   createDrainOutbox({
     client: supabaseAdmin,
     getConnection: getChannelConnectionById,
-    providers: { cloud_api: cloudApiProvider, evolution: evolutionProvider },
+    providers: { cloud_api: cloudApiProvider, evolution: evolutionProvider, web: webProvider },
     commitCredits,
     releaseCredits,
   })(opts);
