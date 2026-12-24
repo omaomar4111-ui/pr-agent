@@ -10,7 +10,7 @@ export interface TenantContext {
 }
 
 /**
- * P0 Security Fix: Get the authenticated user's tenant context with multi-membership support.
+ * Get the authenticated user's tenant context with multi-membership support.
  * Checks for:
  * 1. Active team_members record matching user.id.
  * 2. Optional active tenant cookie / header selection if user belongs to multiple tenants.
@@ -36,10 +36,14 @@ export async function getTenantContext(preferredTenantId?: string): Promise<Tena
     user = data?.user;
   }
 
+  const configured = isSupabaseConfigured();
+  if (configured && !user) throw new Error('UNAUTHENTICATED');
+
+  // A selection only narrows the signed-in user's own tenants; it never grants access.
   const selectedTenantId = preferredTenantId || cookieStore.get('active_tenant_id')?.value;
 
   // Real Database Verification
-  if (isSupabaseConfigured() && supabaseAdmin && user) {
+  if (configured && user) {
     let query = supabaseAdmin
       .from('team_members')
       .select('tenant_id, role, status')
@@ -86,7 +90,7 @@ export async function getTenantContext(preferredTenantId?: string): Promise<Tena
     throw new Error('NO_TENANT');
   }
 
-  // Fallback demo context when running in local offline demo mode
+  // Demo context, reachable only when Supabase is not configured (local offline demo)
   return {
     userId: user?.id || 'demo-user-id',
     tenantId: selectedTenantId || 'demo-tenant-id',

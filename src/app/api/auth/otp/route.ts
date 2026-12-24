@@ -3,43 +3,29 @@ import { createHmac, randomInt } from "crypto";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
 import { rateLimit } from "@/lib/rateLimit";
+import { otpStore, OtpStoreError } from "@/lib/auth/otpStore";
 import { logAudit } from "@/lib/audit";
 import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { signupMerchant, type SignupClient } from "@/lib/auth/signup";
 import { mintSession, setSessionCookies, type SessionAdminClient, type SessionTokens } from "@/lib/auth/session";
 
-interface OtpState {
-  codeHash: string;
-  expiresAt: number;
-  attempts: number;
-  lockedUntil: number | null;
-  cooldownUntil: number | null;
-}
-
-// In-Memory tracker for rate limits & verification attempts (Instance-level)
-// Upgraded to Supabase table in production when credentials exist
-const memoryOtpStore = new Map<string, OtpState>();
-const sendTracker = new Map<string, number[]>(); // identifier -> timestamps[]
-const ipSendTracker = new Map<string, number[]>(); // ip -> timestamps[]
-
-/**
- * Hardened Peppered HMAC-SHA256 for OTP hashing.
- * Uses SERVER_PEPPER from environment to protect against rainbow table & brute-force
- * attacks on 6-digit combinations if the database is compromised.
- */
-function hashOtp(code: string): string {
+/** Keyed hash (server pepper) for stored identifiers and codes. */
+function keyedHash(value: string): string {
   const pepper = process.env.OTP_PEPPER_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-only-otp-pepper");
   if (!pepper) throw new Error("OTP_PEPPER_SECRET is required in production");
-  return createHmac("sha256", pepper).update(code.trim()).digest("hex");
+  return createHmac("sha256", pepper).update(value).digest("hex");
 }
 
-function cleanOldTimestamps(timestamps: number[], windowMs: number): number[] {
-  const cutoff = Date.now() - windowMs;
-  return timestamps.filter((t) => t > cutoff);
-}
+const hashIdentifier = (identifier: string) => keyedHash(`id:${identifier}`);
+const hashOtp = (identifier: string, code: unknown) => keyedHash(`code:${identifier}:${String(code).trim()}`);
 
-// 1 Hour window = 3,600,000 ms
-const ONE_HOUR_MS = 60 * 60 * 1000;
+function storeUnavailable(error: OtpStoreError) {
+  console.error("[otp]", error.message);
+  return NextResponse.json(
+    { error: "خدمة تسجيل الدخول مش متاحة دلوقتي، جرب تاني بعد شوية.", code: "otp_store_unavailable" },
+    { status: 503 }
+  );
+}
 
 /**
  * Unifonic SMS Adapter Interface
@@ -99,27 +85,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "رقم الهاتف أو البريد الإلكتروني غير صالح" }, { status: 400 });
     }
 
-    const now = Date.now();
-
-    // 1. IP Rate Limit: 10 per hour
-    const ipHistory = cleanOldTimestamps(ipSendTracker.get(clientIp) || [], ONE_HOUR_MS);
-    if (ipHistory.length >= 10) {
-      await logAudit({
-        actorRole: "system",
-        action: "auth.otp_rate_limited",
-        resourceType: "system",
-        ip: clientIp,
-        metadata: { reason: "ip_limit_exceeded", count: ipHistory.length },
-      });
-      return NextResponse.json(
-        { error: "تم تجاوز الحد المسموح من الطلبات لهذا الجهاز (10 محاولات في الساعة). يرجى المحاولة لاحقاً." },
-        { status: 429 }
-      );
-    }
-
-    // 2. Identifier Rate Limit: 5 per hour
-    const idHistory = cleanOldTimestamps(sendTracker.get(identifier) || [], ONE_HOUR_MS);
-    if (idHistory.length >= 5) {
+    // Per-network limits are handled by rateLimit above; the per-account limit lives with the code.
+    const code = randomInt(100000, 1000000).toString();
+    const issued = await otpStore().issue(hashIdentifier(identifier), hashOtp(identifier, code));
+    if (issued === "throttled") {
       await logAudit({
         actorRole: "system",
         action: "auth.otp_rate_limited",
@@ -132,27 +101,6 @@ export async function POST(req: Request) {
         { status: 429 }
       );
     }
-
-    // Generate random 6-digit OTP
-    const code = randomInt(100000, 1000000).toString();
-    const codeHash = hashOtp(code);
-    const expiresAt = now + 10 * 60 * 1000; // 10 minutes
-
-    // Save to memory store
-    memoryOtpStore.set(identifier, {
-      codeHash,
-      expiresAt,
-      attempts: 0,
-      lockedUntil: null,
-      cooldownUntil: null,
-    });
-
-    // Record rate-limit timestamp
-    ipHistory.push(now);
-    ipSendTracker.set(clientIp, ipHistory);
-
-    idHistory.push(now);
-    sendTracker.set(identifier, idHistory);
 
     let deliverySuccess = false;
     let providerNotice = "";
@@ -237,6 +185,7 @@ export async function POST(req: Request) {
       fallbackCode: deliverySuccess || process.env.NODE_ENV === "production" ? undefined : code,
     });
   } catch (error) {
+    if (error instanceof OtpStoreError) return storeUnavailable(error);
     console.error("OTP send fatal error:", error);
     return NextResponse.json({ error: "فشل إرسال كود التأكيد" }, { status: 500 });
   }
@@ -264,82 +213,36 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "البيانات غير مكتملة" }, { status: 400 });
     }
 
-    const state = memoryOtpStore.get(identifier);
-    const now = Date.now();
+    const check = await otpStore().consume(hashIdentifier(identifier), hashOtp(identifier, code));
+    const minutes = Math.ceil(check.retryAfterSeconds / 60);
+    const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+    const audit = (action: "auth.otp_locked" | "auth.otp_cooldown") =>
+      logAudit({
+        actorRole: "system",
+        action,
+        resourceType: "system",
+        ip: clientIp,
+        metadata: { identifier_masked: `***${identifier.slice(-4)}`, attempts: check.attempts },
+      });
 
-    if (!state) {
-      return NextResponse.json({ error: "لم يتم العثور على طلب كود لهذا الحساب أو انتهت صلاحيته" }, { status: 400 });
+    switch (check.status) {
+      case "not_found":
+        return fail("لم يتم العثور على طلب كود لهذا الحساب أو انتهت صلاحيته", 400);
+      case "locked":
+        return fail(`الحساب مقفل مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة بعد ${minutes} دقيقة.`, 423);
+      case "cooldown":
+        return fail(`يرجى الانتظار ${minutes} دقيقة قبل المحاولة مرة أخرى.`, 429);
+      case "expired":
+        return fail("انتهت صلاحية الرمز، اطلب رمزاً جديداً.", 400);
+      case "lock_started":
+        await audit("auth.otp_locked");
+        return fail("تم قفل الحساب لمدة 30 دقيقة بعد 5 محاولات خاطئة.", 423);
+      case "cooldown_started":
+        await audit("auth.otp_cooldown");
+        return fail("تم تعليق المحاولات لمدة 15 دقيقة بعد 3 محاولات خاطئة.", 429);
+      case "mismatch":
+        return fail(`الكود غير صحيح. المتبقي لك ${5 - check.attempts} محاولات.`, 400);
     }
-
-    // Check Lockout (5 failures -> 30 min lock)
-    if (state.lockedUntil && now < state.lockedUntil) {
-      const remainingMin = Math.ceil((state.lockedUntil - now) / 60000);
-      return NextResponse.json(
-        { error: `الحساب مقفل مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة بعد ${remainingMin} دقيقة.` },
-        { status: 423 }
-      );
-    }
-
-    // Check Cooldown (3 failures -> 15 min cooldown)
-    if (state.cooldownUntil && now < state.cooldownUntil) {
-      const remainingMin = Math.ceil((state.cooldownUntil - now) / 60000);
-      return NextResponse.json(
-        { error: `يرجى الانتظار ${remainingMin} دقيقة قبل المحاولة مرة أخرى.` },
-        { status: 429 }
-      );
-    }
-
-    // Check Expiration (10 mins)
-    if (now > state.expiresAt) {
-      memoryOtpStore.delete(identifier);
-      return NextResponse.json({ error: "انتهت صلاحية الرمز، اطلب رمزاً جديداً." }, { status: 400 });
-    }
-
-    // Verify Hash
-    const incomingHash = hashOtp(code);
-    if (state.codeHash !== incomingHash) {
-      state.attempts += 1;
-
-      // 5 wrong attempts -> Lockout 30 minutes
-      if (state.attempts >= 5) {
-        state.lockedUntil = now + 30 * 60 * 1000;
-        await logAudit({
-          actorRole: "system",
-          action: "auth.otp_locked",
-          resourceType: "system",
-          ip: clientIp,
-          metadata: { identifier_masked: `***${identifier.slice(-4)}`, attempts: state.attempts },
-        });
-        return NextResponse.json(
-          { error: "تم قفل الحساب لمدة 30 دقيقة بعد 5 محاولات خاطئة." },
-          { status: 423 }
-        );
-      }
-
-      // 3 wrong attempts -> Cooldown 15 minutes
-      if (state.attempts >= 3) {
-        state.cooldownUntil = now + 15 * 60 * 1000;
-        await logAudit({
-          actorRole: "system",
-          action: "auth.otp_cooldown",
-          resourceType: "system",
-          ip: clientIp,
-          metadata: { identifier_masked: `***${identifier.slice(-4)}`, attempts: state.attempts },
-        });
-        return NextResponse.json(
-          { error: "تم تعليق المحاولات لمدة 15 دقيقة بعد 3 محاولات خاطئة." },
-          { status: 429 }
-        );
-      }
-
-      return NextResponse.json(
-        { error: `الكود غير صحيح. المتبقي لك ${5 - state.attempts} محاولات.` },
-        { status: 400 }
-      );
-    }
-
-    // Success: Delete state and log audit
-    memoryOtpStore.delete(identifier);
 
     await logAudit({
       actorRole: "system",
@@ -370,6 +273,7 @@ export async function PUT(req: Request) {
     if (session) setSessionCookies(res, session);
     return res;
   } catch (error) {
+    if (error instanceof OtpStoreError) return storeUnavailable(error);
     console.error("OTP verify fatal error:", error);
     return NextResponse.json({ error: "حدث خطأ أثناء فحص الكود" }, { status: 500 });
   }
