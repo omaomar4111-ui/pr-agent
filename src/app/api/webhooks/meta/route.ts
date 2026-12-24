@@ -6,6 +6,7 @@ import { moderateMessage } from "@/lib/aiModerator";
 import { instagramEnabled } from "@/lib/features";
 import { handleInstagramComment } from "@/lib/instagramAutomation";
 import { AGENTS } from "@/data/agents";
+import { logError } from "@/lib/observability/logger";
 
 // GET: Webhook verification
 export async function GET(req: NextRequest) {
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: "ok" });
   } catch (error) {
     console.error("Meta webhook error:", error);
+    await logError("webhook", error, { route: "/api/webhooks/meta" });
     return NextResponse.json({ error: "internal" }, { status: 500 });
   }
 }

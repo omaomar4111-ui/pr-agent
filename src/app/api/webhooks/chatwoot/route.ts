@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rateLimit';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { logError } from '@/lib/observability/logger';
 
 /**
  * Chatwoot Webhook Bridge:
@@ -98,6 +99,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Event ignored or processed' });
   } catch (error: unknown) {
+    await logError('webhook', error, { route: '/api/webhooks/chatwoot' });
     return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
   }
 }
