@@ -157,7 +157,10 @@ export async function POST(req: Request) {
               text: `كود الدخول الخاص بك في PR Agent هو: ${code}`,
             });
             deliverySuccess = true;
-          } catch (e) {}
+          } catch (e: unknown) {
+            // Provider code only: the message can contain the account address.
+            providerNotice = (e as { code?: string })?.code || "smtp_error";
+          }
         }
       }
     }
@@ -174,6 +177,14 @@ export async function POST(req: Request) {
         success: deliverySuccess,
       },
     });
+
+    if (!deliverySuccess && process.env.NODE_ENV === "production") {
+      console.error("[otp] delivery failed:", isPhone ? "sms" : "email", isPhone ? "" : providerNotice || "email_provider_not_configured");
+      return NextResponse.json(
+        { error: "معرفناش نبعت الكود دلوقتي، جرب تاني بعد شوية.", code: "otp_delivery_failed" },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
