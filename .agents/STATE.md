@@ -22,6 +22,8 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - Sell to many merchants (PVC, medical, restaurant, gym, real estate). WhatsApp is postponed; launch with the web chat link /c/[slug].
 - Added: industry packs, current AI models (env GEMINI_MODEL/GROQ_MODEL), login codes in DB, session refresh, web chat, staff reply, unfinished pages removed.
 - Merged to main (72143e3). Dev DB: 20261229_web_channel and 20261231_manual_reply applied; 20261230_otp_store applied too. Production DB: none of the three.
+- 2026-12-25: live site now runs on pr-agent-dev (testing only) with login email configured by Omar. Failed login emails answer 502 and /api/health answers 503 when the DB is unreachable.
+- Next: Omar logs in, test store, /c/[slug] real AI reply, one trial client. Before the first paying client: separate production DB, private repo, outbox cron (CRON_SECRET + Vault), owner switch for web chat.
 
 ## Run lock
 RUN LOCK: none
