@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
 import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { signupMerchant, type SignupClient } from "@/lib/auth/signup";
+import { mintSession, setSessionCookies, type SessionAdminClient, type SessionTokens } from "@/lib/auth/session";
 
 interface OtpState {
   codeHash: string;
@@ -348,6 +349,7 @@ export async function PUT(req: Request) {
       metadata: { identifier_masked: `***${identifier.slice(-4)}` },
     });
 
+    let session: SessionTokens | null = null;
     // Verified email: ensure tenant + owner + trial exist (idempotent). Tenant comes from the DB only.
     if (!isPhone && isSupabaseConfigured()) {
       try {
@@ -356,9 +358,17 @@ export async function PUT(req: Request) {
         console.error("Signup provisioning failed:", (e as Error)?.message);
         return NextResponse.json({ error: "تعذر إنشاء الحساب، حاول مرة أخرى" }, { status: 500 });
       }
+      try {
+        session = await mintSession(supabaseAdmin as unknown as SessionAdminClient, identifier);
+      } catch (e) {
+        console.error("Session creation failed:", (e as Error)?.message);
+        return NextResponse.json({ error: "تعذر إنشاء الجلسة، حاول مرة أخرى" }, { status: 500 });
+      }
     }
 
-    return NextResponse.json({ success: true, message: "تم التحقق بنجاح" });
+    const res = NextResponse.json({ success: true, message: "تم التحقق بنجاح" });
+    if (session) setSessionCookies(res, session);
+    return res;
   } catch (error) {
     console.error("OTP verify fatal error:", error);
     return NextResponse.json({ error: "حدث خطأ أثناء فحص الكود" }, { status: 500 });
