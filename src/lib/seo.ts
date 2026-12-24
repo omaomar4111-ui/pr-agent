@@ -12,16 +12,9 @@ export const PRIVATE_PATHS = [
   "/dashboard",
   "/inbox",
   "/settings",
-  "/agents",
-  "/analytics",
-  "/broadcast",
   "/catalog",
   "/channels",
-  "/comments",
-  "/fleet",
-  "/flows",
   "/onboarding",
-  "/pipeline",
 ] as const;
 
 /** Site origin from NEXT_PUBLIC_SITE_URL; falls back to the default when unset or invalid. */

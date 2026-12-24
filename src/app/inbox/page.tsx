@@ -8,7 +8,6 @@ import {
   User, 
   Search, 
   CheckCheck, 
-  Truck, 
   Headphones,
   Zap,
   Clock,
@@ -79,6 +78,9 @@ export default function SeniorOmnichannelInbox() {
   const [loadError, setLoadError] = useState(false);
   const [channelDisconnected, setChannelDisconnected] = useState(false);
   const [retrying, setRetrying] = useState<Record<string, boolean>>({});
+  const [sending, setSending] = useState(false);
+  // Same id while the same text is retried, so the server never queues it twice.
+  const pendingSendRef = useRef<{ key: string; id: string } | null>(null);
 
   useEffect(() => {
     activeConvIdRef.current = activeConvId;
@@ -99,7 +101,7 @@ export default function SeniorOmnichannelInbox() {
     fetch("/api/dashboard")
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d?.channels)) setChannelDisconnected(d.channels.length === 0 || !d.channels.some((c: { active: boolean }) => c.active));
+        if (Array.isArray(d?.channels)) setChannelDisconnected(d.channels.length > 0 && !d.channels.some((c: { active: boolean }) => c.active));
       })
       .catch(() => {});
 
@@ -214,34 +216,27 @@ export default function SeniorOmnichannelInbox() {
     scrollToBottom();
   }, [currentMessages]);
 
-  // Toggle Human Handoff vs AI Bot
-  const toggleHandoff = () => {
+  // Toggle Human Handoff vs AI Bot (pauses / resumes the AI for this conversation)
+  const toggleHandoff = async () => {
     if (!activeConv) return;
     const isAi = activeConv.assignedTo === "ai_bot";
     const nextAssignment = isAi ? "human_agent" : "ai_bot";
-    const nextAgentName = isAi ? "أنت (وكيل بشري مباشر)" : "سارة طارق (الذكاء الاصطناعي)";
-
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === activeConvId
-          ? { ...c, assignedTo: nextAssignment, agentName: nextAgentName }
-          : c
-      )
-    );
     soundFX.playPop();
-
-    // Call backend
-    fetch("/api/conversations", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: activeConvId, assignedTo: nextAssignment })
-    }).catch(() => {});
-
+    try {
+      const r = await fetch("/api/conversations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: activeConv.id, assignedTo: nextAssignment }),
+      });
+      if (!r.ok) throw new Error("update_failed");
+    } catch {
+      toast("error", "معرفناش نغيّر حالة المحادثة، جرب تاني");
+      return;
+    }
+    setConversations((prev) => prev.map((c) => (c.id === activeConv.id ? { ...c, assignedTo: nextAssignment } : c)));
     toast(
       isAi ? "info" : "success",
-      isAi
-        ? "تم إيقاف البوت مؤقتاً؛ أنت الآن تتحكم في المحادثة مباشرة (Human Handoff)"
-        : "تم تسليم المحادثة مرة أخرى لوكيل الذكاء الاصطناعي للرد التلقائي"
+      isAi ? "وقفنا الرد الآلي في المحادثة دي، إنت اللي بترد دلوقتي" : "رجّعنا المحادثة للرد الآلي"
     );
   };
 
@@ -285,11 +280,42 @@ export default function SeniorOmnichannelInbox() {
     }
   };
 
-  // Manual composer: there is no human-send API yet (outbox enqueue for agents comes later).
+  // Manual staff reply: queued through the outbox; status updates arrive via realtime.
   const handleSendMessage = async (textToSend?: string) => {
-    const text = textToSend || inputText;
-    if (!text.trim()) return;
-    toast("info", "الرد اليدوي من الشاشة دي لسه مش متاح، الرسالة ما اتبعتتش");
+    const text = (textToSend || inputText).trim();
+    const convId = activeConvId;
+    if (!text || !convId || sending) return;
+    const key = `${convId}:${text}`;
+    if (pendingSendRef.current?.key !== key) pendingSendRef.current = { key, id: crypto.randomUUID() };
+    setSending(true);
+    try {
+      const r = await fetch(`/api/conversations/${convId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, clientId: pendingSendRef.current.id }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) {
+        toast(
+          "error",
+          d?.error === "opted_out"
+            ? "العميل طلب مانبعتلوش رسايل، فالرسالة ماتبعتتش"
+            : d?.error === "no_channel"
+              ? "مفيش قناة متوصلة للمحادثة دي، الرسالة ماتبعتتش"
+              : d?.error === "forbidden"
+                ? "حسابك للمشاهدة بس، مش هتقدر ترد"
+                : "الرسالة ماتبعتتش، جرب تاني"
+        );
+        return;
+      }
+      pendingSendRef.current = null;
+      setInputText((cur) => (cur.trim() === text ? "" : cur));
+      await loadMessages(convId);
+    } catch {
+      toast("error", "الرسالة ماتبعتتش، اتأكد من النت وجرب تاني");
+    } finally {
+      setSending(false);
+    }
   };
 
   const filteredConversations = conversations.filter((c) => {
@@ -484,7 +510,7 @@ export default function SeniorOmnichannelInbox() {
                   >
                     {isBot && (
                       <div className="text-[10px] font-mono text-purple-300 font-bold mb-1 flex items-center gap-1">
-                        <Sparkles size={11} /> PR Agent (AI Resolved)
+                        <Sparkles size={11} /> PR Agent (رد آلي)
                       </div>
                     )}
                     {isHuman && (
@@ -543,7 +569,7 @@ export default function SeniorOmnichannelInbox() {
               {cannedList.map((qr) => (
                 <button
                   key={qr.id}
-                  onClick={() => handleSendMessage(qr.content)}
+                  onClick={() => setInputText(qr.content)}
                   className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 transition flex items-center gap-1.5"
                 >
                   <span className="font-mono text-purple-400 font-bold">{qr.shortCode}</span>
@@ -590,7 +616,7 @@ export default function SeniorOmnichannelInbox() {
                 type="submit"
                 variant="primary"
                 size="md"
-                loading={false}
+                loading={sending}
                 className="text-xs px-4"
               >
                 <Send size={14} />
@@ -636,28 +662,6 @@ export default function SeniorOmnichannelInbox() {
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Quick Order Dispatch Card */}
-          <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-100">تفاصيل الطلب النشط</span>
-              <span className="text-[10px] font-mono text-emerald-400">Vision OCR Verified</span>
-            </div>
-            <p className="text-xs text-slate-300">{activeConv?.items}</p>
-            <div className="text-sm font-bold font-mono text-white">{activeConv?.cartTotal} ج.م</div>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full text-xs flex items-center justify-center gap-1.5"
-              onClick={() => {
-                soundFX.playSuccess();
-                toast("success", "تم تصدير بوليصة شحن بوسطة برقم: BST-99401");
-              }}
-            >
-              <Truck size={14} className="text-purple-400" /> تصدير بوليصة الشحن بنقرة زر
-            </Button>
           </div>
         </div>
       </div>

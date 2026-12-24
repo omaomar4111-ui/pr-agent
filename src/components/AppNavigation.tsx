@@ -4,30 +4,12 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { INSTAGRAM_UI } from "@/lib/features";
-import {
-  LayoutDashboard,
-  MessageSquare,
-  Package,
-  Layers,
-  Send,
-  MessageCircle,
-  Bot,
-  Settings,
-  Sparkles,
-  ChevronDown,
-  Menu,
-  X,
-  ExternalLink,
-  QrCode
-} from "lucide-react";
+import { LayoutDashboard, MessageSquare, Package, Share2, Settings, Menu, X } from "lucide-react";
 
 interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
-  badge?: string;
-  isNew?: boolean;
 }
 
 export function AppNavigation() {
@@ -35,70 +17,14 @@ export function AppNavigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // If on landing page, pricing, login or about, don't show the internal SaaS bar or show public navbar
-  const isPublicRoute = pathname === "/" || pathname === "/login" || pathname === "/pricing" || pathname === "/about";
+  const isPublicRoute = pathname === "/" || pathname === "/login" || pathname === "/pricing" || pathname === "/about" || pathname.startsWith("/c/");
 
   const navItems: NavItem[] = [
-    {
-      label: "لوحة العمليات",
-      href: "/dashboard",
-      icon: <LayoutDashboard size={16} />
-    },
-    {
-      label: "صندوق المحادثات",
-      href: "/inbox",
-      icon: <MessageSquare size={16} />,
-      badge: "3"
-    },
-    {
-      label: "مسارات الأتمتة (Flows)",
-      href: "/flows",
-      icon: <Layers size={16} />,
-      isNew: true
-    },
-    {
-      label: "مسار الطلبات (Pipeline)",
-      href: "/pipeline",
-      icon: <Package size={16} />
-    },
-    {
-      label: "كتالوج الـ AI",
-      href: "/catalog",
-      icon: <Package size={16} />,
-      isNew: true
-    },
-    {
-      label: "رد الكومنتات (DM)",
-      href: "/comments",
-      icon: <MessageCircle size={16} />,
-      isNew: true
-    },
-    {
-      label: "حملات الواتساب",
-      href: "/broadcast",
-      icon: <Send size={16} />
-    },
-    {
-      label: "العميل الاستباقي (Proactive)",
-      href: "/agents/proactive",
-      icon: <Sparkles size={16} className="text-emerald-400" />,
-      isNew: true
-    },
-    {
-      label: "أسطول الوكلاء",
-      href: "/fleet",
-      icon: <Bot size={16} />
-    },
-    {
-      label: "ربط القنوات (QR)",
-      href: "/channels",
-      icon: <QrCode size={16} />,
-      isNew: true
-    },
-    {
-      label: "الإعدادات",
-      href: "/settings",
-      icon: <Settings size={16} />
-    }
+    { label: "لوحة العمليات", href: "/dashboard", icon: <LayoutDashboard size={16} /> },
+    { label: "صندوق المحادثات", href: "/inbox", icon: <MessageSquare size={16} /> },
+    { label: "كتالوج الـ AI", href: "/catalog", icon: <Package size={16} /> },
+    { label: "قنوات التواصل", href: "/channels", icon: <Share2 size={16} /> },
+    { label: "الإعدادات", href: "/settings", icon: <Settings size={16} /> },
   ];
 
   if (isPublicRoute) {
@@ -117,7 +43,7 @@ export function AppNavigation() {
 
             {/* Desktop Navigation */}
             <nav className="hidden xl:flex items-center gap-1">
-              {navItems.filter((item) => INSTAGRAM_UI || item.href !== "/comments").map((item) => {
+              {navItems.map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <Link
@@ -131,36 +57,10 @@ export function AppNavigation() {
                   >
                     {item.icon}
                     <span>{item.label}</span>
-                    {item.badge && (
-                      <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono bg-purple-500/30 text-purple-300">
-                        {item.badge}
-                      </span>
-                    )}
-                    {item.isNew && (
-                      <span className="px-1 py-0.2 rounded text-[8px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        NEW
-                      </span>
-                    )}
                   </Link>
                 );
               })}
             </nav>
-          </div>
-
-          {/* Quick Actions & Store Status */}
-          <div className="hidden md:flex items-center gap-3">
-            <Link
-              href="/"
-              target="_blank"
-              className="text-slate-400 hover:text-slate-200 text-xs flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-white/5 transition"
-            >
-              معاينة المتجر <ExternalLink size={12} />
-            </Link>
-
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-slate-300 font-medium">متجر فاشون ستور</span>
-            </div>
           </div>
 
           {/* Mobile menu button */}
@@ -178,7 +78,7 @@ export function AppNavigation() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="xl:hidden border-b border-white/5 bg-[#0e081c] p-4 space-y-1">
-          {navItems.filter((item) => INSTAGRAM_UI || item.href !== "/comments").map((item) => {
+          {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
@@ -195,11 +95,6 @@ export function AppNavigation() {
                   {item.icon}
                   <span>{item.label}</span>
                 </div>
-                {item.isNew && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300">
-                    NEW
-                  </span>
-                )}
               </Link>
             );
           })}

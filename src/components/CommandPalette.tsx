@@ -3,16 +3,11 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
-import { INSTAGRAM_UI } from "@/lib/features";
 import {
   Search,
   LayoutDashboard,
   MessageSquare,
-  Layers,
   Package,
-  MessageCircle,
-  Send,
-  Bot,
   Settings,
   X
 } from "lucide-react";
@@ -23,6 +18,8 @@ export function CommandPalette() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      // Not on the public customer chat page.
+      if (window.location.pathname.startsWith("/c/")) return;
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((o) => !o);
@@ -75,45 +72,11 @@ export function CommandPalette() {
               </Command.Item>
 
               <Command.Item
-                onSelect={() => navigateTo("/pipeline")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <Layers size={14} className="text-purple-400" />
-                <span>مسار خط الطلبات والشحن (Pipeline)</span>
-              </Command.Item>
-
-              <Command.Item
                 onSelect={() => navigateTo("/catalog")}
                 className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
               >
                 <Package size={14} className="text-purple-400" />
                 <span>كتالوج وتدريب الذكاء الاصطناعي</span>
-              </Command.Item>
-
-              {INSTAGRAM_UI && (
-              <Command.Item
-                onSelect={() => navigateTo("/comments")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <MessageCircle size={14} className="text-purple-400" />
-                <span>رد الكومنتات وإرسال الرسائل الخاصة (Comment-to-DM)</span>
-              </Command.Item>
-              )}
-
-              <Command.Item
-                onSelect={() => navigateTo("/broadcast")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <Send size={14} className="text-purple-400" />
-                <span>حملات استرجاع السلات المتروكة (Broadcast)</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => navigateTo("/fleet")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <Bot size={14} className="text-purple-400" />
-                <span>غرفة أسطول الوكلاء (OpenMausBot Fleet)</span>
               </Command.Item>
 
               <Command.Item

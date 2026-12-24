@@ -41,15 +41,7 @@ async function runE2EValidation() {
       }
     },
     {
-      name: '4. Proactive AI Agent Engine Readiness',
-      run: async () => {
-        const res = await fetch('https://pr-agent.vercel.app/api/agents/proactive');
-        const data = await res.json();
-        return data.success === true && Array.isArray(data.triggers) && data.triggers.length >= 3;
-      }
-    },
-    {
-      name: '5. Real Estate & Custom Industry Onboarding Endpoint',
+      name: '4. Real Estate & Custom Industry Onboarding Endpoint',
       run: async () => {
         const res = await fetch('https://pr-agent.vercel.app/api/merchant/onboarding', {
           method: 'POST',
