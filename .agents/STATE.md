@@ -18,6 +18,11 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - Support form: stored in DB (owner panel) AND forwarded to Telegram bot (Omar creates bot, sets token env himself).
 - Ask for: design polish + SEO pass on landing page (new tasks to add to PLAN: M5-T01 design, M5-T02 SEO).
 
+## 2026-12-24 (session with Omar, fleet schedule paused meanwhile)
+- Sell to many merchants (PVC, medical, restaurant, gym, real estate). WhatsApp is postponed; launch with the web chat link /c/[slug].
+- Added: industry packs, current AI models (env GEMINI_MODEL/GROQ_MODEL), login codes in DB, session refresh, web chat, staff reply, unfinished pages removed.
+- Not applied to any database yet: 20261229_web_channel, 20261230_otp_store, 20261231_manual_reply (apply before deploy to production).
+
 ## Run lock
 RUN LOCK: none
 
