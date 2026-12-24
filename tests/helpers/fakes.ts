@@ -8,19 +8,20 @@ const UNIQUE: Record<string, string[]> = {
 
 /** In-memory Postgres stand-in: filters, unique indexes (23505), upsert, and the two RPCs mirroring the SQL. */
 export function createFakeDb() {
-  const t: Record<string, Row[]> = { customers: [], conversations: [], messages: [], audit_logs: [], outbox: [], orders: [], payments: [] };
+  const t: Record<string, Row[]> = { customers: [], conversations: [], messages: [], audit_logs: [], outbox: [], orders: [], payments: [], tenants: [], channel_connections: [] };
   let seq = 0;
   const from = (table: string) => {
     let op: 'select' | 'insert' | 'upsert' | 'update' = 'select';
     let payload: any = null, conflict: string[] = [], returning = false, desc = false, lim: number | null = null;
     const f: Array<[string, unknown]> = [];
     const ins: Array<[string, unknown[]]> = [];
-    const match = (r: Row) => f.every(([c, v]) => r[c] === v) && ins.every(([c, vs]) => vs.includes(r[c]));
+    const min: Array<[string, string]> = [];
+    const match = (r: Row) => f.every(([c, v]) => r[c] === v) && ins.every(([c, vs]) => vs.includes(r[c])) && min.every(([c, v]) => r[c] >= v);
     const add = (row: Row) => {
       const cols = UNIQUE[table];
       if (cols && cols.every((c) => row[c] != null) && t[table].some((r) => cols.every((c) => r[c] === row[c]))) return { code: '23505' };
       const defaults: Row = table === 'conversations' ? { needs_human: false, ai_enabled: true } : table === 'customers' ? { opted_out: false } : {};
-      const full = { ...defaults, id: `${table}-${++seq}`, seq, ...row };
+      const full = { ...defaults, id: `${table}-${++seq}`, seq, created_at: new Date().toISOString(), ...row };
       t[table].push(full);
       return full;
     };
@@ -48,6 +49,7 @@ export function createFakeDb() {
       select: () => { if (op !== 'select') returning = true; return b; },
       eq: (c: string, v: unknown) => { f.push([c, v]); return b; },
       in: (c: string, vs: unknown[]) => { ins.push([c, vs]); return b; },
+      gte: (c: string, v: string) => { min.push([c, v]); return b; },
       order: (_c: string, o?: { ascending?: boolean }) => { desc = o?.ascending === false; return b; },
       limit: (n: number) => { lim = n; return b; },
       insert: (p: any) => { op = 'insert'; payload = p; return b; },
@@ -66,7 +68,7 @@ export function createFakeDb() {
       const trig = t.messages.find((m) => m.id === a.p_trigger_message_id)!;
       const conv = t.conversations.find((c) => c.id === a.p_conversation_id)!;
       const cust = t.customers.find((c) => c.id === conv.customer_id)!;
-      const msg = { id: `messages-${++seq}`, seq, conversation_id: conv.id, sender_type: 'ai', content: a.p_content, status: 'queued', reply_to_message_id: trig.id };
+      const msg = { id: `messages-${++seq}`, seq, conversation_id: conv.id, sender_type: 'agent', direction: 'outbound', content: a.p_content, status: 'queued', created_at: new Date().toISOString(), reply_to_message_id: trig.id };
       t.messages.push(msg);
       t.outbox.push({
         id: `outbox-${++seq}`, tenant_id: a.p_tenant_id, connection_id: trig.connection_id, conversation_id: conv.id, message_id: msg.id,

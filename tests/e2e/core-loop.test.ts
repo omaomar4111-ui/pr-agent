@@ -44,7 +44,7 @@ function harness(opts: { balance?: number; llm?: string } = {}) {
   });
   const drain = createDrainOutbox({
     client: fx.client, getConnection: async (id) => conns.find((c) => c.id === id) ?? null,
-    providers: { cloud_api: { send }, evolution: { send } }, commitCredits: credits.commit, releaseCredits: credits.release,
+    providers: { cloud_api: { send }, evolution: { send }, web: { send } }, commitCredits: credits.commit, releaseCredits: credits.release,
   });
   let pending: Promise<unknown> = Promise.resolve();
   const ctl = { autoDrain: true };
@@ -58,7 +58,7 @@ function harness(opts: { balance?: number; llm?: string } = {}) {
     return res;
   };
   const inboundOf = (kind: string) => fx.t.messages.filter((m) => m.sender_type === 'customer' && m.kind === kind);
-  const outbound = () => fx.t.messages.filter((m) => m.sender_type === 'ai');
+  const outbound = () => fx.t.messages.filter((m) => m.sender_type === 'agent');
   return { fx, credits, llm, send, drain, post, ctl, inboundOf, outbound };
 }
 

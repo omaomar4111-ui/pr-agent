@@ -61,7 +61,7 @@ function make(fx: ReturnType<typeof fakeClient>, send: (...a: any[]) => Promise<
   const drain = createDrainOutbox({
     client: fx.client,
     getConnection: async () => c,
-    providers: { cloud_api: { send: sendFn } as any, evolution: { send: sendFn } as any },
+    providers: { cloud_api: { send: sendFn } as any, evolution: { send: sendFn } as any, web: { send: sendFn } as any },
     commitCredits: commit, releaseCredits: release, now: () => NOW,
   });
   return { drain, sendFn, commit, release };
