@@ -22,8 +22,8 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 RUN LOCK: none
 
 ## Open PRs
-#22 M2-T05 (billing panel): CI green, NOT self-merged (billing gate) - needs Omar review; admin_grant already applied on dev, call-twice test still to do.
-#26 M3-T01 error tracking (draft): migration app_errors NOT applied on dev (Supabase prompt unanswered). Merge after dev apply + check.
+#22 M2-T05 closed (check outcome).
+#26 M3-T01 MERGED 2026-12-24 (dev app_errors applied by Omar, verified RLS on).
 #28 M3-T06 MERGED 19:20Z (squash, all gates green).
 #29 M3-T03 MERGED 19:20Z (300 sent, 0 dup, 0 lost, p95 3.7s simulated). Gemini free-tier limits still to verify.
 #27 M3-T05 MERGED 16:20Z (squash, all gates green).
