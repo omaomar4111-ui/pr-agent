@@ -49,6 +49,7 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
+2026-12-24 03:10 Cairo: no lock needed. #26 clean+green but app_errors apply to dev timed out a 3rd time (Supabase confirm prompt, nobody answers; not retried). #22 waits Omar (billing). M4-T01/T02 wait on #22; M3-T04 waits private repo; M5-T03 waits Omar direction pick. Nothing dispatched. Daily report sent.
 2026-12-24 00:10 Cairo: only unblocked item was #26 (clean, CI+Vercel green). Applying app_errors to dev timed out AGAIN on the Supabase confirmation prompt (nobody to answer); not retried. #26 stays draft. No lock taken, no report (before 03:00). Daily report due on first run after 03:00.
 2026-12-23 18:10Z: dev insert check on support_messages passed (Supabase worked, no prompt); #30 marked ready and squash-merged (live: help page + support form, Telegram forward off until Omar sets env). Report goes in the daily message after 03:00 12-24. #22/#26 still wait on Omar. Lock not needed.
 ## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
