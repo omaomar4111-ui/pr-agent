@@ -144,9 +144,9 @@ describe('public web chat', () => {
 
   it('limits new visitors per IP', async () => {
     let last = 0;
-    for (let i = 0; i < 11; i++) last = (await post('shop-a', { text: 'hi' }, undefined, '3.3.3.3')).status;
+    for (let i = 0; i < 31; i++) last = (await post('shop-a', { text: 'hi' }, undefined, '3.3.3.3')).status;
     expect(last).toBe(429);
-    expect(h.db.t.customers).toHaveLength(10);
+    expect(h.db.t.customers).toHaveLength(30);
   });
 
   it('POST fails closed when the rate limit store is broken', async () => {

@@ -60,7 +60,8 @@ BEGIN
   VALUES (p_tenant_id, v_conn, p_conversation_id, v_msg,
           jsonb_build_object('to', v_to, 'text', p_content, 'kind', 'manual'), v_key);
 
-  UPDATE conversations SET last_message_at = now() WHERE id = p_conversation_id;
+  -- A human stepped in: the AI stays quiet until staff resume it from the inbox.
+  UPDATE conversations SET last_message_at = now(), ai_enabled = FALSE, needs_human = TRUE WHERE id = p_conversation_id;
 
   RETURN QUERY SELECT v_msg, 'queued'::TEXT;
 END;

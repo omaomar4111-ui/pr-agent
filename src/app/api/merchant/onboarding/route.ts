@@ -11,6 +11,15 @@ export interface MerchantOnboardingPayload {
   aiTone?: 'friendly_egyptian' | 'formal_arabic' | 'luxury_concierge';
 }
 
+/** Whether this store already finished onboarding (so returning merchants skip it). */
+export async function GET() {
+  const ctx = await sessionTenant();
+  if (!ctx) return unauthorized();
+  const { data, error } = await supabaseAdmin.from('tenant_settings').select('industry').eq('tenant_id', ctx.tenantId).maybeSingle();
+  if (error) return NextResponse.json({ success: false, error: 'load_failed' }, { status: 500 });
+  return NextResponse.json({ success: true, done: Boolean(data?.industry) });
+}
+
 /**
  * Saves the store profile for the signed-in merchant's tenant. The tenant itself is created at signup
  * (create_tenant_for_user via src/lib/auth/signup.ts); this route never creates or invents a tenant id.

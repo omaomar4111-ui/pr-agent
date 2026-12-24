@@ -51,7 +51,7 @@ export async function GET(req: Request, { params }: Ctx) {
 
 export async function POST(req: Request, { params }: Ctx) {
   const limit = (opts: Omit<RateLimitOptions, 'failMode'>) => rateLimit(req, { ...opts, failMode: 'closed' });
-  const byIp = await limit({ route: 'web.chat.send.ip', max: 30, windowSeconds: 60 });
+  const byIp = await limit({ route: 'web.chat.send.ip', max: 120, windowSeconds: 60 });
   if (byIp) return byIp;
 
   // JSON only: a plain cross-site form cannot set this content type.
@@ -87,11 +87,19 @@ export async function POST(req: Request, { params }: Ctx) {
       const limited = await limit(opts);
       if (limited) return limited;
     }
-    // A first message creates a customer, so new visitors are limited separately per IP.
+    // A first message creates a customer, so new visitors are limited separately, per IP and per store.
     if (!(await findVisitor(store.tenantId, visitorId))) {
-      const limited = await limit({ route: 'web.chat.new', max: 10, windowSeconds: 3600 });
-      if (limited) return limited;
+      for (const opts of [
+        { route: 'web.chat.new', max: 30, windowSeconds: 3600 },
+        { route: 'web.chat.new.store', subject: store.tenantId, max: 30, windowSeconds: 86_400 },
+      ]) {
+        const limited = await limit(opts);
+        if (limited) return limited;
+      }
     }
+    // Whole-store ceiling: dropping the cookie or changing IP must not drain the merchant's credits.
+    const byStore = await limit({ route: 'web.chat.send.store', subject: store.tenantId, max: 300, windowSeconds: 86_400 });
+    if (byStore) return byStore;
 
     const result = await processInbound('web', [{
       providerMessageId: `${visitorId}:${clientId}`,

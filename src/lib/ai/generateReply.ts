@@ -41,9 +41,9 @@ export function createGenerateReply(deps: GenerateReplyDeps): GenerateReplyFn {
 
   return async (conversationId, triggerMessageId) => {
     const conv = await deps.client
-      .from('conversations').select('id, tenant_id, ai_enabled').eq('id', conversationId).maybeSingle();
+      .from('conversations').select('id, tenant_id, ai_enabled, needs_human').eq('id', conversationId).maybeSingle();
     if (conv.error) fail('conversation lookup');
-    if (!conv.data || conv.data.ai_enabled === false) return { status: 'skipped' };
+    if (!conv.data || conv.data.ai_enabled === false || conv.data.needs_human === true) return { status: 'skipped' };
     const tenantId = conv.data.tenant_id as string;
 
     const already = await deps.client

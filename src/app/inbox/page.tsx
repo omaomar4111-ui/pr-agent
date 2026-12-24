@@ -101,7 +101,7 @@ export default function SeniorOmnichannelInbox() {
     fetch("/api/dashboard")
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d?.channels)) setChannelDisconnected(d.channels.length > 0 && !d.channels.some((c: { active: boolean }) => c.active));
+        if (Array.isArray(d?.channels)) setChannelDisconnected(d.channels.some((c: { name: string }) => c.name !== "web") && !d.channels.some((c: { name: string; active: boolean }) => c.name !== "web" && c.active));
       })
       .catch(() => {});
 
@@ -152,6 +152,16 @@ export default function SeniorOmnichannelInbox() {
     const t = setTimeout(() => loadMessages(activeConvId), 0);
     return () => clearTimeout(t);
   }, [activeConvId, loadMessages]);
+
+  // Polling: the browser has no Supabase session (cookies are HttpOnly), so realtime alone sends nothing.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      loadConversations();
+      if (activeConvIdRef.current) loadMessages(activeConvIdRef.current);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [loadConversations, loadMessages]);
 
   // Realtime: RLS (M2-T02) limits events to the signed-in user's tenant; we never pass a tenant id.
   useEffect(() => {
@@ -309,6 +319,7 @@ export default function SeniorOmnichannelInbox() {
         return;
       }
       pendingSendRef.current = null;
+      setConversations((prev) => prev.map((c) => (c.id === convId ? { ...c, assignedTo: "human_agent" } : c)));
       setInputText((cur) => (cur.trim() === text ? "" : cur));
       await loadMessages(convId);
     } catch {

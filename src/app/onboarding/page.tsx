@@ -1,7 +1,7 @@
 'use client';
 
 import { INDUSTRY_KEYS, INDUSTRY_PACKS, type IndustryKey } from '@/lib/ai/industryPacks';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -27,6 +27,14 @@ type Step = 1 | 2 | 3 | 4;
 
 export default function MerchantOnboardingWizard() {
   const router = useRouter();
+
+  // A returning merchant must not overwrite their saved settings with the form defaults.
+  useEffect(() => {
+    fetch('/api/merchant/onboarding')
+      .then((r) => r.json())
+      .then((d) => { if (d?.done) router.replace('/dashboard'); })
+      .catch(() => {});
+  }, [router]);
   const [step, setStep] = useState<Step>(1);
   const [isLoading, setIsLoading] = useState(false);
 
