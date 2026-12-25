@@ -32,7 +32,7 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - 2026-12-25 hardening pass: client roles read-only (20270102), response headers, receipt checks, quantity limits, prompt rules. Applied on dev; the future production DB needs every migration.
 
 ## Run lock
-RUN LOCK: none
+RUN LOCK: 2026-12-25T01:12Z
 
 ## Open PRs
 #22 M2-T05 closed (check outcome).
