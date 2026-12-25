@@ -5,7 +5,7 @@ import { BinIcon, PenIcon, PlusIcon } from '@/components/icons';
 import { OfferEditor, type Offer } from '@/components/OfferEditor';
 import { Page } from '@/components/Page';
 import { toast } from '@/components/ui/Toast';
-import { priceText } from '@/lib/catalog/details';
+import { answersText, priceText } from '@/lib/catalog/details';
 
 export default function CatalogPage() {
   const [products, setProducts] = useState<Offer[] | null>(null);
@@ -64,7 +64,7 @@ export default function CatalogPage() {
                   {p.name}
                   {!p.inStock && <span className="ms-2 rounded-sm bg-stamp-soft px-2 py-0.5 text-sm text-stamp">مش متاح</span>}
                 </h2>
-                {p.description && <p className="line-clamp-2 text-[0.9375rem]">{p.description}</p>}
+                {(p.description || p.details.answers.length > 0) && <p className="line-clamp-2 text-[0.9375rem]">{p.description || answersText(p.details.answers)}</p>}
                 <p className="text-sm text-muted">
                   {[p.category !== 'عام' && p.category, p.sizes.length > 0 && `المقاسات: ${p.sizes.join('، ')}`, p.colors.length > 0 && `الألوان: ${p.colors.join('، ')}`].filter(Boolean).join(' / ')}
                 </p>

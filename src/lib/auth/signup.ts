@@ -78,6 +78,8 @@ export async function signupMerchant(client: SignupClient, rawEmail: unknown, op
   const joined = await client.rpc('join_invited_team', { p_user_id: userId, p_email: email });
   if (joined.error) fail('team join', joined.error);
   if (typeof joined.data === 'string') return { userId, tenantId: joined.data, created: false };
+  // Accepted, but another click holds the invite right now: never open an empty shop for them instead.
+  if (invite) fail('team join (busy)', null);
 
   const { data, error } = await client.rpc('create_tenant_for_user', {
     p_user_id: userId,

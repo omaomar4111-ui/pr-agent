@@ -69,6 +69,14 @@ describe('signupMerchant', () => {
     expect(f.tenants.size).toBe(0);
   });
 
+  it('accepting twice at once never opens an empty shop', async () => {
+    const f = makeFake();
+    f.invites.set('staff@example.com', 'shop-1');
+    const busy: SignupClient = { ...f.client, rpc: async (fn, args) => (fn === 'join_invited_team' ? { data: null, error: null } : f.client.rpc(fn, args)) };
+    await expect(signupMerchant(busy, 'staff@example.com', { accept: true })).rejects.toThrow('busy');
+    expect(f.tenants.size).toBe(0);
+  });
+
   it('an invite never moves someone who already has a shop', async () => {
     const f = makeFake();
     const own = await signupMerchant(f.client, 'owner@example.com');
