@@ -155,5 +155,7 @@ export const defaultEnqueueReply: EnqueueReply = async ({ conversationId, messag
   }
 };
 
-export const processInbound: ProcessInboundFn = (provider, messages) =>
-  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply: defaultEnqueueReply, recordContact: recordActiveContact })(provider, messages);
+export const processInboundWith = (enqueueReply: EnqueueReply): ProcessInboundFn =>
+  createProcessInbound({ client: supabaseAdmin, resolve: resolveChannelConnection, enqueueReply, recordContact: recordActiveContact });
+
+export const processInbound: ProcessInboundFn = (provider, messages) => processInboundWith(defaultEnqueueReply)(provider, messages);

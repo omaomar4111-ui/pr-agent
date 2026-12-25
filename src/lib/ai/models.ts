@@ -4,21 +4,23 @@
  * ai.google.dev/gemini-api/docs/deprecations and console.groq.com/docs/deprecations (Dec 2026).
  */
 export const geminiModel = (): string => process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+/** Answers when the main model is slow or out of quota. */
+export const geminiFastModel = (): string => process.env.GEMINI_FAST_MODEL || 'gemini-3.5-flash-lite';
 export const claudeModel = (): string => process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 export const groqModel = (): string => process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 
-export const geminiUrl = (): string =>
-  `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`;
+export const geminiUrl = (model: string = geminiModel()): string =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 /**
  * maxOutputTokens counts thinking tokens too, so a small limit returns empty text.
  * Reply length is controlled by the prompt. temperature/top_p/top_k are deprecated on current models.
  */
-export function geminiGenerationConfig(extra: { responseMimeType?: string } = {}): Record<string, unknown> {
+export function geminiGenerationConfig(extra: { responseMimeType?: string } = {}, model: string = geminiModel()): Record<string, unknown> {
   return {
     maxOutputTokens: 2048,
     // thinkingLevel exists from Gemini 3 on; older models reject it.
-    ...(/^gemini-([3-9]|\d\d)/.test(geminiModel()) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
+    ...(/^gemini-([3-9]|\d\d)/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
     ...extra,
   };
 }

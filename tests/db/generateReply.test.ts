@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createGenerateReply, HANDOFF_TEXT, ORDER_TEXT } from '@/lib/ai/generateReply';
+import { createGenerateReply, HANDOFF_TEXT, ORDER_TEXT, RETRY_TEXT } from '@/lib/ai/generateReply';
 
 type Row = Record<string, any>;
 
@@ -86,7 +86,7 @@ describe('generateReply', () => {
     const { gen, release, fx } = make({ llm: vi.fn(async () => { throw new Error('boom'); }) });
     expect(await gen('c1', 'm1')).toEqual({ status: 'handoff' });
     expect(release).toHaveBeenCalledWith('reply:m1', expect.any(String));
-    expect(fx.outbound.map((o) => o.content)).toEqual([HANDOFF_TEXT]);
+    expect(fx.outbound.map((o) => o.content)).toEqual([RETRY_TEXT]);
     expect(fx.t.conversations[0].needs_human).toBe(true);
     expect(await gen('c1', 'm1')).toEqual({ status: 'skipped' });
     expect(fx.outbound).toHaveLength(1);

@@ -58,8 +58,9 @@ export async function GET() {
       time: r.last_message_at ? new Date(r.last_message_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
       unread: (r.unread_count ?? 0) > 0,
       status: STATUS_OUT[r.status] ?? 'open',
-      assignedTo: r.ai_enabled === false || r.needs_human ? 'human_agent' : 'ai_bot',
-      agentName: r.ai_enabled === false || r.needs_human ? 'Human' : 'AI',
+      // The assistant keeps answering a customer who needs the team, until staff take the conversation.
+      assignedTo: r.ai_enabled === false ? 'human_agent' : 'ai_bot',
+      needsHuman: r.ai_enabled !== false && !!r.needs_human,
     }));
     return NextResponse.json({ success: true, conversations });
   } catch {
