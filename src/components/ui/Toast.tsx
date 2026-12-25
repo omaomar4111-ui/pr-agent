@@ -1,5 +1,5 @@
 'use client';
-import { CheckCircle2, XCircle, Info, X } from 'lucide-react';
+import { CrossIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 
 type ToastType = 'success' | 'error' | 'info';
@@ -19,33 +19,20 @@ export function ToastContainer() {
     };
   }, []);
 
-  const icons = { success: CheckCircle2, error: XCircle, info: Info };
-  const colors = {
-    success: 'border-green-500/30 bg-green-500/10 text-green-400',
-    error: 'border-red-500/30 bg-red-500/10 text-red-400',
-    info: 'border-blue-500/30 bg-blue-500/10 text-blue-400',
-  };
-
   return (
-    <div className="fixed top-20 inset-x-4 sm:inset-x-auto sm:left-6 z-[70] flex flex-col gap-2.5 pointer-events-none [&>*]:pointer-events-auto" dir="rtl">
-      {toasts.map((t) => {
-        const Icon = icons[t.type];
-        return (
-          <div
-            key={t.id}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-xl animate-slide-up shadow-2xl ${colors[t.type]}`}
-          >
-            <Icon className="w-5 h-5 shrink-0" />
-            <span className="text-sm font-medium">{t.message}</span>
-            <button 
-              onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
-              className="p-1 hover:bg-white/10 rounded-md transition"
-            >
-              <X className="w-4 h-4 opacity-60" />
-            </button>
-          </div>
-        );
-      })}
+    <div className="pointer-events-none fixed inset-x-4 top-20 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:left-6 sm:w-96" aria-live="polite">
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          role={t.type === 'error' ? 'alert' : 'status'}
+          className={`pointer-events-auto flex items-center gap-3 rounded-md px-4 py-2 font-semibold text-white ${t.type === 'error' ? 'bg-stamp' : 'bg-ink'}`}
+        >
+          <span className="flex-1 text-[0.9375rem]">{t.message}</span>
+          <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} className="grid size-11 place-items-center" aria-label="إغلاق">
+            <CrossIcon size={16} />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

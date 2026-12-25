@@ -1,30 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  TrendingUp,
-  ShoppingBag,
-  Clock,
-  CheckCircle,
-  Truck,
-  RefreshCw,
-  MessageSquare,
-  ExternalLink,
-  ShieldCheck,
-  Filter,
-  Check,
-  X,
-  Sparkles,
-  Search
-} from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { toast } from '@/components/ui/Toast';
-import { GlowingSpotlightCard } from '@/components/GlowingSpotlightCard';
-import { AnimatedTabs } from '@/components/AnimatedTabs';
-import { NumberTicker } from '@/components/NumberTicker';
+import { useCallback, useEffect, useState } from 'react';
 import { ChatLinkCard } from '@/components/ChatLinkCard';
+import { RetryIcon, SearchIcon } from '@/components/icons';
+import { Page } from '@/components/Page';
+import { toast } from '@/components/ui/Toast';
 
 interface Order {
   id: string;
@@ -36,8 +16,6 @@ interface Order {
   status: string;
   paymentMethod: string;
   date: string;
-  courier?: string;
-  trackingNumber?: string;
 }
 
 interface InstaPayTx {
@@ -66,6 +44,16 @@ interface DashboardData {
   channels?: { name: string; active: boolean }[];
 }
 
+const STATUS: Record<string, string> = {
+  new: 'جديد',
+  pending_payment: 'مستني الدفع',
+  verified: 'اتأكد',
+  dispatched: 'اتشحن',
+  delivered: 'اتسلّم',
+  cancelled: 'اتلغى',
+};
+const FILTERS = ['all', 'new', 'pending_payment', 'verified', 'dispatched'];
+
 export default function MerchantDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -73,32 +61,22 @@ export default function MerchantDashboard() {
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const fetchDashboardData = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/dashboard');
-      const json = await res.json();
-      if (json.success) {
-        setData(json);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetch('/api/dashboard')
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success) {
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(
+    () =>
+      fetch('/api/dashboard')
+        .then((res) => res.json())
+        .then((json) => {
+          if (!json?.success) throw new Error('load_failed');
           setData(json);
-        }
-      })
-      .catch((e) => console.error(e))
-      .finally(() => setIsLoading(false));
-  }, []);
+          setFailed(false);
+        })
+        .catch(() => setFailed(true))
+        .finally(() => setIsLoading(false)),
+    []
+  );
+
+  useEffect(() => { void load(); }, [load]);
 
   const handleApprovePayment = async (txId: string, orderId: string) => {
     setApprovingId(txId);
@@ -114,14 +92,7 @@ export default function MerchantDashboard() {
         return;
       }
 
-      // Celebration effect
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.8 },
-        colors: ['#a855f7', '#10b981', '#ffffff']
-      });
-
+      toast('success', 'الطلب اتأكد');
       if (data) {
         setData({
           ...data,
@@ -133,8 +104,7 @@ export default function MerchantDashboard() {
           }
         });
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       toast('error', 'معرفناش نعتمد التحويل، جرب تاني');
     } finally {
       setApprovingId(null);
@@ -150,275 +120,111 @@ export default function MerchantDashboard() {
     return matchesTab && matchesSearch;
   });
 
+  const refresh = (
+    <button onClick={() => { setIsLoading(true); void load(); }} disabled={isLoading} className="btn btn-plain">
+      <RetryIcon size={18} /> {isLoading ? 'بنحمّل...' : 'تحديث'}
+    </button>
+  );
+
   return (
-    <div className="min-h-screen bg-[#07040D] text-white p-6 md:p-10 font-sans selection:bg-purple-600 selection:text-white" dir="rtl">
-      {/* Background Ambient Glow */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-purple-600/10 blur-[140px] pointer-events-none rounded-full" />
+    <Page title="الرئيسية" actions={refresh}>
+      {failed && <p role="alert" className="note-error">مقدرناش نحمّل بيانات المحل، راجع النت ودوس تحديث.</p>}
 
-      {/* Header */}
-      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 pb-8 border-b border-white/5">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
-              لوحة تحكم المتجر والعمليات
-            </h1>
-          </div>
-          <p className="text-sm text-slate-400 mt-1">
-            متابعة المبيعات والطلبات والمحادثات.
-          </p>
-        </div>
+      <ChatLinkCard slug={data?.slug} />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={fetchDashboardData}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-xs font-medium transition"
-          >
-            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-            تحديث
-          </button>
-          <Link
-            href="/catalog"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold transition"
-          >
-            <Sparkles size={14} className="text-purple-400" />
-            المنتجات والأسعار
-          </Link>
-          <Link
-            href="/inbox"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-xs font-semibold shadow-[0_0_20px_rgba(168,85,247,0.3)] transition"
-          >
-            <MessageSquare size={14} />
-            المحادثات
-          </Link>
-        </div>
-      </div>
-
-      <div className="relative z-10 mt-6">
-        <ChatLinkCard slug={data?.slug} />
-      </div>
-
-      {/* KPI Stats Grid with Motion & Spotlight */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 my-8">
-        <GlowingSpotlightCard spotlightColor="rgba(16, 185, 129, 0.18)">
-          <div className="flex items-center justify-between text-slate-400 mb-3">
-            <span className="text-xs font-medium">مبيعات اليوم المحققة</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-              <TrendingUp size={16} />
-            </div>
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-white flex items-baseline gap-1">
-            <NumberTicker value={data?.stats?.todayRevenue ?? 0} />
-            <span className="text-xs text-slate-400 font-sans">ج.م</span>
-          </div>
-        </GlowingSpotlightCard>
-
-        <GlowingSpotlightCard spotlightColor="rgba(168, 85, 247, 0.2)">
-          <div className="flex items-center justify-between text-slate-400 mb-3">
-            <span className="text-xs font-medium">إجمالي الطلبات</span>
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
-              <ShoppingBag size={16} />
-            </div>
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-white">
-            <NumberTicker value={data?.stats?.totalOrders ?? 0} />
-          </div>
-          <div className="text-[11px] text-slate-400 mt-2">
-            منها {data?.stats?.pendingOrders ?? 0} طلبات قيد إتمام الدفع
-          </div>
-        </GlowingSpotlightCard>
-
-        <GlowingSpotlightCard spotlightColor="rgba(245, 158, 11, 0.2)">
-          <div className="flex items-center justify-between text-slate-400 mb-3">
-            <span className="text-xs font-medium">تحويلات إنستاباي للمراجعة</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
-              <ShieldCheck size={16} />
-            </div>
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-amber-400">
-            <NumberTicker value={data?.stats?.instapayPending ?? 0} />
-          </div>
-        </GlowingSpotlightCard>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Section: Recent Orders with Tab & Search Filtering */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl bg-white/[0.02] border border-white/5 backdrop-blur-xl overflow-hidden shadow-2xl">
-            {/* Header & Controls */}
-            <div className="p-5 border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-100">أحدث طلبات المتجر</h2>
-                <p className="text-xs text-slate-400 mt-0.5">آخر 10 طلبات</p>
+      {data && (
+        <>
+          <dl className="sheet grid grid-cols-3 divide-x divide-line">
+            {([
+              ['مبيعات النهارده', data.stats?.todayRevenue ?? 0, 'جنيه'],
+              ['كل الطلبات', data.stats?.totalOrders ?? 0, ''],
+              ['مستني الدفع', data.stats?.pendingOrders ?? 0, ''],
+            ] as const).map(([label, value, unit]) => (
+              <div key={label} className="flex flex-col-reverse justify-end px-3 py-4 md:px-6">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="text-2xl font-bold md:text-3xl">
+                  {value.toLocaleString('en-US')} {unit && <span className="text-sm font-normal text-muted">{unit}</span>}
+                </dd>
               </div>
+            ))}
+          </dl>
 
-              {/* Search Bar */}
-              <div className="relative">
-                <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="بحث باسم العميل، الهاتف، أو رقم الطلب..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full md:w-64 bg-white/[0.03] border border-white/10 rounded-xl pr-9 pl-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500/50 transition"
-                />
-              </div>
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="px-5 pt-3 border-b border-white/5">
-              <AnimatedTabs
-                activeTab={activeTab}
-                onChange={setActiveTab}
-                tabs={[
-                  { id: 'all', label: 'الكل', badge: data?.recentOrders?.length },
-                  { id: 'confirmed', label: 'مؤكد', badge: data?.recentOrders?.filter((o) => o.status === 'confirmed').length },
-                  { id: 'pending_payment', label: 'بانتظار الدفع', badge: data?.recentOrders?.filter((o) => o.status === 'pending_payment').length },
-                  { id: 'dispatched', label: 'جاري الشحن', badge: data?.recentOrders?.filter((o) => o.status === 'dispatched').length }
-                ]}
-              />
-            </div>
-
-            {/* Orders Feed */}
-            <div className="divide-y divide-white/5">
-              <AnimatePresence>
-                {filteredOrders?.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400">
-                    {data?.recentOrders?.length ? 'مفيش طلبات بالبحث ده.' : 'لسه مفيش طلبات.'}
-                  </div>
-                ) : (
-                  filteredOrders?.map((order: Order) => (
-                    <motion.div
-                      key={order.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
-                      className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white/[0.02] transition"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-purple-400">{order.id}</span>
-                          <span className="font-bold text-sm text-slate-100">{order.customer}</span>
-                          <span className="text-xs text-slate-400 font-mono" dir="ltr">{order.phone}</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-slate-400 uppercase font-mono">
-                            {order.channel}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-300">{order.items}</p>
-                        {order.courier && (
-                          <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-mono mt-1">
-                            <Truck size={12} /> {order.courier}: {order.trackingNumber}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between md:justify-end gap-4">
-                        <div className="text-left md:text-right">
-                          <div className="text-sm font-bold font-mono text-slate-100">{order.total} ج.م</div>
-                          <div className="text-[10px] text-slate-400">{order.date}</div>
-                        </div>
-                        <div>
-                          {order.status === 'confirmed' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                              <CheckCircle size={12} /> تم التأكيد
-                            </span>
-                          ) : order.status === 'dispatched' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                              <Truck size={12} /> جاري الشحن
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                              <Clock size={12} /> بانتظار الدفع
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))
-                )}
-              </AnimatePresence>
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar: InstaPay Verification & Channel Health */}
-        <div className="space-y-6">
-          {/* InstaPay Verification Box with interactive glow */}
-          <GlowingSpotlightCard spotlightColor="rgba(245, 158, 11, 0.15)">
-            <div className="flex items-center justify-between pb-4 border-b border-white/5">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <h3 className="text-sm font-bold">تحويلات إنستاباي المعلقة</h3>
-              </div>
-              
-            </div>
-
-            <div className="space-y-3 mt-4">
-              <AnimatePresence>
-                {data?.pendingInstaPay?.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400">
-                    مفيش تحويلات مستنية مراجعة.
-                  </div>
-                ) : (
-                  data?.pendingInstaPay?.map((tx: InstaPayTx) => (
-                    <motion.div
-                      key={tx.id}
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-2 hover:border-amber-500/30 transition"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-slate-200">{tx.customer}</span>
-                        <span className="font-mono text-xs font-bold text-emerald-400">{tx.amount} ج.م</span>
-                      </div>
-                      <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between">
-                        <span>{tx.refNumber}</span>
-                        <span>{tx.time}</span>
-                      </div>
-                      <div className="pt-2 flex items-center gap-2">
-                        <button
-                          onClick={() => handleApprovePayment(tx.id, tx.orderId)}
-                          disabled={approvingId === tx.id}
-                          className="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
-                        >
-                          {approvingId === tx.id ? (
-                            <RefreshCw size={12} className="animate-spin" />
-                          ) : (
-                            <Check size={14} />
-                          )}
-                          {approvingId === tx.id ? 'جاري الاعتماد...' : 'اعتماد وتأكيد الطلب'}
-                        </button>
-                      </div>
-                    </motion.div>
-                  ))
-                )}
-              </AnimatePresence>
-            </div>
-          </GlowingSpotlightCard>
-
-          {/* Connected Channels */}
-          <div className="rounded-2xl bg-white/[0.02] border border-white/5 p-5 backdrop-blur-xl">
-            <h3 className="text-sm font-bold pb-3 border-b border-white/5">القنوات</h3>
-            <div className="space-y-3 mt-4">
-              {data?.channels?.length ? (
-                data.channels.map((ch, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-2 h-2 rounded-full ${ch.active ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                      <span className="text-xs font-medium text-slate-200">{ch.name === 'web' ? 'شات الويب' : 'واتساب'}</span>
+          {data.pendingInstaPay?.length > 0 && (
+            <section>
+              <h2 className="text-2xl">تحويلات إنستاباي مستنياك</h2>
+              <p className="mb-3 text-muted">راجع التحويل في حسابك الأول، وبعدين أكّد الطلب.</p>
+              <ul className="divide-y divide-carbon border-y-4 border-carbon bg-carbon-soft">
+                {data.pendingInstaPay.map((tx) => (
+                  <li key={tx.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <div>
+                      <p className="font-bold">{tx.customer || 'عميل من غير اسم'}، {tx.amount.toLocaleString('en-US')} جنيه</p>
+                      <p className="text-sm text-muted">{[tx.refNumber, tx.time].filter(Boolean).join(' / ')}</p>
                     </div>
-                    <span className="text-[11px] text-slate-400">{ch.active ? 'شغالة' : 'مش متوصلة'}</span>
+                    <button onClick={() => handleApprovePayment(tx.id, tx.orderId)} disabled={approvingId === tx.id} className="btn btn-pen">
+                      {approvingId === tx.id ? 'بنأكد...' : 'التحويل وصل، أكّد الطلب'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section>
+            <h2 className="mb-3 text-2xl">آخر الطلبات</h2>
+            {!data.recentOrders?.length ? (
+              <p className="sheet p-5 text-muted">لسه مفيش طلبات متسجلة. أسئلة العملاء وطلباتهم هتلاقيها في صفحة المحادثات.</p>
+            ) : (
+              <div className="sheet">
+                <div className="flex flex-col gap-3 border-b border-line p-3 md:flex-row md:items-center md:justify-between">
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="حالة الطلب">
+                    {FILTERS.map((id) => (
+                      <button
+                        key={id}
+                        onClick={() => setActiveTab(id)}
+                        aria-pressed={activeTab === id}
+                        className={`min-h-11 rounded-md px-3 text-[0.9375rem] font-semibold ${activeTab === id ? 'bg-pen-soft text-pen' : 'text-muted hover:text-ink'}`}
+                      >
+                        {id === 'all' ? 'الكل' : STATUS[id]}
+                      </button>
+                    ))}
                   </div>
-                ))
-              ) : (
-                <p className="text-xs text-slate-400">
-                  ابدأ برابط الشات بتاعك. <Link href="/channels" className="text-purple-300 hover:underline">تفاصيل القنوات</Link>
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+                  <label className="relative md:w-64">
+                    <SearchIcon size={18} className="absolute right-3 top-3.5 text-muted" />
+                    <input
+                      type="search"
+                      placeholder="اسم العميل أو رقمه"
+                      aria-label="دوّر في الطلبات"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="field !pr-10"
+                    />
+                  </label>
+                </div>
+                {filteredOrders?.length === 0 && <p className="p-5 text-muted">مفيش طلبات بالبحث ده.</p>}
+                <ul className="divide-y divide-line">
+                  {filteredOrders?.map((order) => (
+                    <li key={order.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="font-bold">
+                          {order.customer || 'عميل من غير اسم'} <bdi dir="ltr" className="ms-2 text-sm font-normal text-muted">{order.phone}</bdi>
+                        </p>
+                        <p className="text-[0.9375rem]">{order.items}</p>
+                        <p className="text-sm text-muted">{order.date}</p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className={`rounded-sm px-2 py-0.5 text-sm font-semibold ${order.status === 'pending_payment' || order.status === 'new' ? 'bg-carbon' : order.status === 'cancelled' ? 'bg-stamp-soft text-stamp' : 'bg-pen-soft text-pen'}`}>
+                          {STATUS[order.status] ?? order.status}
+                        </span>
+                        <span className="font-bold">{order.total.toLocaleString('en-US')} جنيه</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </Page>
   );
 }

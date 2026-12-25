@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { SendIcon } from '@/components/icons';
 import { MAX_MESSAGE_LENGTH } from '@/lib/web/limits';
 import type { WebMessage } from '@/lib/web/messages';
 
@@ -8,7 +9,7 @@ const POLL_MS = 4_000;
 const IDLE_POLL_MS = 20_000;
 const IDLE_AFTER_MS = 5 * 60_000;
 
-const LABEL = { bot: 'المساعد الآلي', staff: 'فريق المتجر' } as const;
+const LABEL = { bot: 'المساعد الآلي', staff: 'فريق المحل' } as const;
 
 const newClientId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -88,24 +89,24 @@ export function WebChat({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex justify-center bg-[#0B0F17] text-white" dir="rtl">
+    <div className="fixed inset-0 z-[100] flex justify-center bg-desk">
       {missing ? (
-        <p className="self-center px-6 text-center text-gray-300">المتجر ده مش موجود أو المحادثة مقفولة.</p>
+        <p className="self-center px-6 text-center text-lg">المحل ده مش موجود، أو قفل الشات دلوقتي.</p>
       ) : (
-        <main className="flex h-dvh w-full max-w-xl flex-col">
-          <header className="border-b border-white/10 px-4 py-3">
-            <h1 className="truncate text-lg font-bold">{store ?? '...'}</h1>
-            <p className="text-xs text-gray-400">مساعد آلي بيرد عليك تلقائيًا، وممكن حد من الفريق يكمل معاك.</p>
+        <main className="flex h-dvh w-full max-w-xl flex-col border-line bg-paper sm:border-x">
+          <header className="border-b border-line px-4 py-3">
+            <h1 className="truncate text-2xl">{store ?? '...'}</h1>
+            <p className="text-sm text-muted">بيرد عليك مساعد آلي، وممكن حد من المحل يكمّل معاك.</p>
           </header>
 
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-desk px-4 py-4" aria-live="polite">
             {store && messages.length === 0 && !pending && (
-              <p className="pt-8 text-center text-sm text-gray-400">اكتب سؤالك وهنرد عليك.</p>
+              <p className="note">أهلًا بيك في {store}. اكتب سؤالك تحت وهنرد عليك.</p>
             )}
             {messages.map((m) => (
               <div key={m.id} className={`flex flex-col ${m.from === 'visitor' ? 'items-start' : 'items-end'}`}>
-                {m.from !== 'visitor' && <span className="mb-1 text-[11px] text-gray-400">{LABEL[m.from]}</span>}
-                <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm leading-6 ${m.from === 'visitor' ? 'bg-violet-600' : 'bg-white/10'}`} dir="auto">
+                {m.from !== 'visitor' && <span className="mb-1 text-xs text-muted">{LABEL[m.from]}</span>}
+                <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-4 py-2 ${m.from === 'visitor' ? 'bg-pen text-white' : 'border border-line bg-paper'}`} dir="auto">
                   {m.text}
                 </p>
               </div>
@@ -113,18 +114,16 @@ export function WebChat({ slug }: { slug: string }) {
             {pending && (
               <>
                 {waiting && (
-                  <div className="flex justify-start">
-                    <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-violet-600/60 px-4 py-2 text-sm leading-6" dir="auto">{pending.text}</p>
-                  </div>
+                  <p className="w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-pen px-4 py-2 text-white opacity-60" dir="auto">{pending.text}</p>
                 )}
-                <p className="text-end text-xs text-gray-400">المساعد الآلي بيكتب...</p>
+                <p className="text-end text-sm text-muted">المساعد بيكتب...</p>
               </>
             )}
             <div ref={bottom} />
           </div>
 
-          {error && <p role="alert" className="px-4 pb-1 text-sm text-red-400">{error}</p>}
-          <form onSubmit={send} className="flex gap-2 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {error && <p role="alert" className="note-error">{error}</p>}
+          <form onSubmit={send} className="flex gap-2 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -132,10 +131,10 @@ export function WebChat({ slug }: { slug: string }) {
               placeholder="اكتب رسالتك"
               aria-label="اكتب رسالتك"
               enterKeyHint="send"
-              className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-3 text-base outline-none focus:border-violet-500"
+              className="field min-w-0 flex-1"
             />
-            <button type="submit" disabled={!draft.trim() || !!pending || !store} className="rounded-full bg-violet-600 px-5 text-sm font-bold disabled:opacity-40">
-              ابعت
+            <button type="submit" disabled={!draft.trim() || !!pending || !store} className="btn btn-pen">
+              ابعت <SendIcon size={18} className="[--color-carbon:transparent]" />
             </button>
           </form>
         </main>

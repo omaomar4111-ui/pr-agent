@@ -1,54 +1,39 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Inbox, LayoutDashboard, Package, Settings, Share2 } from "lucide-react";
-import { isMerchantPage } from "@/lib/merchantPages";
-import { soundFX } from "@/lib/soundFX";
+import { isMerchantPage, MERCHANT_NAV } from "@/lib/merchantPages";
+import { NAV_ICONS } from "@/components/AppNavigation";
 
 export function MobileBottomBar() {
   const pathname = usePathname();
-
   if (!isMerchantPage(pathname)) return null;
 
-  const navItems = [
-    { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
-    { href: "/inbox", label: "الرسائل", icon: Inbox },
-    { href: "/catalog", label: "المنتجات", icon: Package },
-    { href: "/channels", label: "القنوات", icon: Share2 },
-    { href: "/settings", label: "الإعدادات", icon: Settings },
-  ];
-
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 p-2.5 bg-gradient-to-t from-[#090710] via-[#0e0a1a]/95 to-transparent backdrop-blur-xl border-t border-purple-500/15">
-      <div className="flex items-center justify-around max-w-md mx-auto">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => soundFX.playPop()}
-              className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all relative ${
-                isActive
-                  ? "text-emerald-400 font-bold"
-                  : "text-gray-400 hover:text-white"
-              }`}
-            >
-              <div className="relative">
-                <Icon size={20} className={isActive ? "text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]" : "text-gray-400"} />
-              </div>
-              <span className="text-[10px] mt-1 font-sans">{item.label}</span>
-              {isActive && (
-                <div className="w-1 h-1 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981] mt-0.5" />
-              )}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
+    <>
+      <div className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden="true" />
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="الصفحات">
+        <ul className="grid h-16 grid-cols-5">
+          {MERCHANT_NAV.map(({ href, label }) => {
+            const Icon = NAV_ICONS[href];
+            const active = pathname === href;
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex h-full flex-col items-center justify-center gap-0.5 border-t-[3px] text-xs font-semibold ${
+                    active ? "border-pen text-pen" : "border-transparent text-muted"
+                  }`}
+                >
+                  <Icon size={22} />
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

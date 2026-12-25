@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { Page } from "@/components/Page";
 
 interface TenantRow {
   id: string;
@@ -98,22 +99,17 @@ export default function AdminPaymentsPage() {
     }
   }
 
-  const field = "w-full rounded-lg bg-[#0f0a1a] border border-white/10 px-3 py-2 text-white outline-none focus:border-[#c00000]";
-
   return (
-    <div className="min-h-screen bg-[#07040D] text-white font-sans" dir="rtl">
-      <main className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-2xl font-bold mb-2">تأكيد الدفع اليدوي (InstaPay)</h1>
-        <p className="text-white/60 mb-8 text-sm">استخدمها بعد ما تتأكد بنفسك إن التحويل وصل.</p>
+    <Page narrow title="تفعيل باقة عميل" hint="استخدمها بعد ما تتأكد بنفسك إن التحويل وصل.">
 
-        {loading && <p className="text-white/60">جاري التحميل...</p>}
-        {denied && <p className="rounded-lg border border-red-500/40 bg-red-500/10 p-4">{denied}</p>}
+        {loading && <p className="text-muted">جاري التحميل...</p>}
+        {denied && <p className="note-error">{denied}</p>}
 
         {!loading && !denied && (
-          <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-6">
-            <label className="block text-sm">
+          <form onSubmit={submit} className="sheet space-y-5 p-5 md:p-6">
+            <label className="field-label">
               العميل
-              <select className={field} value={tenantId} onChange={(e) => setTenantId(e.target.value)} required>
+              <select className="field" value={tenantId} onChange={(e) => setTenantId(e.target.value)} required>
                 <option value="">اختار عميل</option>
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -123,17 +119,17 @@ export default function AdminPaymentsPage() {
               </select>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <label className="block text-sm">
+              <label className="field-label">
                 كريديت يتضاف
-                <input className={field} type="number" min={0} max={1000000} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <input className="field" type="number" min={0} max={1000000} value={amount} onChange={(e) => setAmount(e.target.value)} />
               </label>
-              <label className="block text-sm">
+              <label className="field-label">
                 تمديد (أيام)
-                <input className={field} type="number" min={1} max={366} value={extendDays} onChange={(e) => setExtendDays(e.target.value)} />
+                <input className="field" type="number" min={1} max={366} value={extendDays} onChange={(e) => setExtendDays(e.target.value)} />
               </label>
-              <label className="block text-sm">
+              <label className="field-label">
                 الباقة
-                <select className={field} value={plan} onChange={(e) => setPlan(e.target.value)}>
+                <select className="field" value={plan} onChange={(e) => setPlan(e.target.value)}>
                   {PLANS.map((p) => (
                     <option key={p} value={p}>
                       {p || "من غير تغيير"}
@@ -142,21 +138,20 @@ export default function AdminPaymentsPage() {
                 </select>
               </label>
             </div>
-            <label className="block text-sm">
+            <label className="field-label">
               ملاحظة (اختياري)
-              <input className={field} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+              <input className="field" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
             </label>
             <button
               type="submit"
               disabled={busy || !tenantId}
-              className="rounded-lg bg-[#c00000] px-6 py-2 font-bold disabled:opacity-50"
+              className="btn btn-pen"
             >
               {busy ? "جاري التنفيذ..." : "تأكيد وتنفيذ"}
             </button>
-            {message && <p className="text-sm text-white/80">{message}</p>}
+            {message && <p className="note">{message}</p>}
           </form>
         )}
-      </main>
-    </div>
+    </Page>
   );
 }

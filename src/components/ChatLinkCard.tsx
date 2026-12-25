@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Link2 } from 'lucide-react';
+import { CheckIcon, CopyIcon } from '@/components/icons';
 import { chatLink } from '@/lib/chatLink';
 import { toast } from '@/components/ui/Toast';
 
@@ -22,23 +22,18 @@ export function ChatLinkCard({ slug }: { slug?: string | null }) {
   };
 
   return (
-    <div className="rounded-2xl bg-purple-950/20 border border-purple-500/30 p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div className="min-w-0 space-y-1">
-        <h2 className="text-sm font-bold flex items-center gap-2 text-slate-100">
-          <Link2 size={15} className="text-purple-400" /> رابط الشات بتاعك
-        </h2>
-        <p className="text-xs text-slate-400">ابعته لعملائك أو حطه في البايو، ورسايلهم هتوصلك في صندوق المحادثات.</p>
-        <a href={url} target="_blank" rel="noreferrer" dir="ltr" className="block truncate text-xs font-mono text-purple-300 hover:underline">
+    <section className="sheet flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+      <div className="min-w-0">
+        <h2 className="font-sans text-lg font-bold">رابط الشات بتاعك</h2>
+        <p className="text-[0.9375rem] text-muted">ابعته لعملائك أو حطه في البايو، ورسايلهم هتوصلك هنا.</p>
+        <a href={url} target="_blank" rel="noreferrer" dir="ltr" className="mt-1 block truncate text-right font-semibold text-pen underline underline-offset-4">
           {url}
         </a>
       </div>
-      <button
-        onClick={copy}
-        className="shrink-0 flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white transition"
-      >
-        {copied ? <Check size={14} /> : <Copy size={14} />}
+      <button onClick={copy} className="btn btn-pen shrink-0">
+        {copied ? <CheckIcon /> : <CopyIcon />}
         {copied ? 'اتنسخ' : 'نسخ الرابط'}
       </button>
-    </div>
+    </section>
   );
 }

@@ -1,119 +1,95 @@
 @import "tailwindcss";
-@import "../styles/tokens.css";
 
-/* ===================================================
-   Dark Luxury Cyber-Cinema Aesthetic (PR Agent Design System)
-   Fusing Deep Space Void, High-End Glassmorphism & Cyber Neon Glow
-   =================================================== */
+/*
+ * PR Agent design system: the order pad on a shop counter.
+ * White paper, ballpoint blue, one yellow carbon copy. Red is only for errors and the slip's serial number.
+ * Use these tokens and the classes below; do not add raw colours in pages.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-desk: #edf0f6;
+  --color-paper: #ffffff;
+  --color-ink: #16213a;
+  --color-muted: #55607a;
+  --color-line: #cbd3e1;
+  --color-pen: #1d3fb8;
+  --color-pen-dark: #16308c;
+  --color-pen-soft: #e6ebfa;
+  --color-carbon: #ffe48a;
+  --color-carbon-soft: #fff6d6;
+  --color-stamp: #c0141f;
+  --color-stamp-soft: #fce9ea;
 
-:root {
-  /* Chromatic & Lighting Palette */
-  --c-void: #07050d;
-  --c-void-deep: #0b0d17;
-  --c-glass: rgba(16, 12, 28, 0.85);
-  --c-glass-card: rgba(22, 16, 38, 0.65);
-  
-  /* Cyber Laser Edges & Neon Glow */
-  --c-neon-glow: #8b5cf6;
-  --c-neon-purple: #7c3aed;
-  --c-neon-accent: #a855f7;
-  --c-laser-border: rgba(168, 85, 247, 0.25);
-  --c-laser-border-hover: rgba(168, 85, 247, 0.65);
+  --font-sans: var(--font-plex-ar), var(--font-plex-la), system-ui, sans-serif;
+  --font-sign: var(--font-lalezar), var(--font-lalezar-la), var(--font-plex-ar), var(--font-plex-la), sans-serif;
 
-  /* HUD Status Indicators */
-  --hud-emerald: #10b981;
-  --hud-amber: #f59e0b;
-  --hud-fuchsia: #d946ef;
-
-  /* Typography */
-  --font-cairo: 'Cairo', system-ui, -apple-system, sans-serif;
-  --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
 }
 
-html, body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--c-void) !important;
-  color: #ffffff !important;
-  font-family: var(--font-cairo), sans-serif;
-  overflow-x: hidden;
-  selection-background-color: var(--c-neon-purple);
-  selection-color: #ffffff;
+@layer base {
+  html { background: var(--color-desk); color: var(--color-ink); }
+  body { font-family: var(--font-sans); line-height: 1.7; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  h1, h2 { font-family: var(--font-sign); font-weight: 400; line-height: 1.3; text-wrap: balance; }
+  h3 { font-weight: 700; line-height: 1.5; }
+  button, summary, select, label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  ::selection { background: var(--color-carbon); color: var(--color-ink); }
+  :focus-visible { outline: 3px solid var(--color-pen); outline-offset: 2px; }
+  ::placeholder { color: var(--color-muted); opacity: 0.8; }
+  select.field { padding-inline-end: 0.5rem; }
+  input[type="checkbox"] { accent-color: var(--color-pen); }
 }
 
-/* ===================================================
-   High-End Glassmorphism & Cyber Cinema Classes
-   =================================================== */
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0.5rem 1.25rem; border-radius: var(--radius-md);
+    border: 2px solid transparent; font-weight: 600; font-size: 0.9375rem; text-align: center;
+    transition: background-color 120ms, border-color 120ms, translate 80ms;
+  }
+  .btn:active:not(:disabled) { translate: 0 1px; }
+  .btn:disabled { opacity: 0.5; }
+  .btn-pen { background: var(--color-pen); color: #fff; }
+  .btn-pen:hover:not(:disabled) { background: var(--color-pen-dark); }
+  .btn-line { background: var(--color-paper); border-color: var(--color-line); color: var(--color-ink); }
+  .btn-line:hover:not(:disabled) { border-color: var(--color-pen); color: var(--color-pen); }
+  .btn-plain { color: var(--color-pen); padding-inline: 0.75rem; }
+  .btn-plain:hover:not(:disabled) { background: var(--color-pen-soft); }
+  .btn-stamp { color: var(--color-stamp); padding-inline: 0.75rem; }
+  .btn-stamp:hover:not(:disabled) { background: var(--color-stamp-soft); }
+  .btn-lg { min-height: 3.25rem; padding-inline: 1.75rem; font-size: 1.0625rem; }
 
-.cyber-glass-surface {
-  background: var(--c-glass) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  border: 1px solid var(--c-laser-border) !important;
-  box-shadow: 0 8px 32px 0 rgba(7, 5, 13, 0.65) !important;
+  /* 16px text keeps iOS from zooming into the field. */
+  .field {
+    width: 100%; min-height: 2.875rem; padding: 0.5rem 0.875rem; font-size: 1rem;
+    background: var(--color-paper); color: var(--color-ink);
+    border: 1.5px solid var(--color-line); border-radius: var(--radius-md); transition: border-color 120ms;
+  }
+  .field:hover { border-color: var(--color-muted); }
+  .field:focus { outline: 3px solid var(--color-pen-soft); outline-offset: 0; border-color: var(--color-pen); }
+  .field:disabled { background: var(--color-desk); color: var(--color-muted); }
+  .field-label { display: block; font-size: 0.9375rem; font-weight: 600; }
+  .field-label > .field { margin-top: 0.375rem; font-weight: 400; }
+
+  .sheet { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
+  .note { background: var(--color-carbon-soft); border-inline-start: 4px solid var(--color-carbon); padding: 0.75rem 1rem; font-size: 0.9375rem; }
+  .note-error { background: var(--color-stamp-soft); border-inline-start: 4px solid var(--color-stamp); color: var(--color-stamp); padding: 0.75rem 1rem; font-size: 0.9375rem; }
+
+  /* A slip torn from the pad: perforated top edge, ruled body. */
+  .slip {
+    background: var(--color-paper); padding: 1.75rem 1.25rem 1.25rem;
+    mask: radial-gradient(circle 5px at 9px 0, transparent 97%, #000) 0 0 / 18px 100%;
+  }
+  .slip-row { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid #b9c6ec; }
 }
 
-.cyber-glass-card {
-  background: var(--c-glass-card) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  border: 1px solid var(--c-laser-border) !important;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-.cyber-glass-card:hover {
-  border-color: var(--c-laser-border-hover) !important;
-  box-shadow: 0 0 25px rgba(139, 92, 246, 0.25) !important;
-  transform: translateY(-2px);
-}
-
-/* Tactile Director Pills */
-.director-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: 9999px;
-  background: rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(168, 85, 247, 0.3);
-  color: #e9d5ff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  min-height: 44px; /* Standard mobile touch target */
-}
-
-.director-pill:hover {
-  background: rgba(139, 92, 246, 0.2);
-  border-color: rgba(168, 85, 247, 0.7);
-  box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
-  transform: scale(1.05);
-}
-
-.director-pill:active {
-  transform: scale(0.96);
-}
-
-/* Radial Laser Glow Effects */
-.radial-cyber-glow {
-  background: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.18) 0%, rgba(7, 5, 13, 0) 70%);
-}
-
-.hud-badge-emerald {
-  color: var(--hud-emerald);
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-
-.hud-badge-amber {
-  color: var(--hud-amber);
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-}
-
-.hud-badge-fuchsia {
-  color: var(--hud-fuchsia);
-  background: rgba(217, 70, 239, 0.1);
-  border: 1px solid rgba(217, 70, 239, 0.3);
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

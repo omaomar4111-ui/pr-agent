@@ -121,17 +121,10 @@ export async function POST(req: Request) {
             to: identifier,
             subject: `${code} هو كود تسجيل الدخول لمنصة PR Agent`,
             html: `
-              <div dir="rtl" style="font-family: Arial, sans-serif; background-color: #07040D; color: #FFFFFF; padding: 32px; border-radius: 16px; max-width: 480px; margin: auto; border: 1px solid #2B184F;">
-                <div style="text-align: center; margin-bottom: 24px;">
-                  <h1 style="color: #8052FF; margin: 0; font-size: 26px; letter-spacing: 2px;">PR <span style="color: #FFFFFF;">AGENT</span></h1>
-                  <p style="color: #94A3B8; font-size: 13px; margin-top: 6px;">كود تسجيل الدخول السريع</p>
-                </div>
-                <div style="background-color: #120A21; border: 1px dashed #7C3AED; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 24px;">
-                  <span style="font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #FFFFFF; font-family: monospace;">${code}</span>
-                </div>
-                <p style="color: #CBD5E1; font-size: 13px; line-height: 1.6; margin: 0 0 12px 0;">
-                  صلاحية هذا الكود 10 دقائق فقط. لا تشاركه مع أي شخص.
-                </p>
+              <div dir="rtl" style="font-family: Arial, sans-serif; color: #16213a; max-width: 440px; margin: auto; padding: 24px; line-height: 1.7;">
+                <p style="margin: 0;">كود الدخول لـ PR Agent:</p>
+                <p style="margin: 12px 0; padding: 14px; background: #fff6d6; border-right: 4px solid #ffe48a; font-size: 32px; font-weight: bold; letter-spacing: 6px;" dir="ltr">${code}</p>
+                <p style="margin: 0; color: #55607a;">شغال 10 دقايق بس. ماتبعتوش لحد.</p>
               </div>
             `,
           });

@@ -1,95 +1,54 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
-import {
-  Search,
-  LayoutDashboard,
-  MessageSquare,
-  Package,
-  Settings,
-  X
-} from "lucide-react";
+import { isMerchantPage, MERCHANT_NAV } from "@/lib/merchantPages";
+import { NAV_ICONS } from "@/components/AppNavigation";
+import { SearchIcon } from "@/components/icons";
 
+/** Ctrl+K page switcher, only inside the merchant app. */
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      // Not on the public customer chat page.
-      if (window.location.pathname.startsWith("/c/")) return;
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen((o) => !o);
-      }
+      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || !isMerchantPage(window.location.pathname)) return;
+      e.preventDefault();
+      setOpen((o) => !o);
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  if (!open) return null;
-
-  const navigateTo = (path: string) => {
-    setOpen(false);
-    router.push(path);
-  };
-
   return (
-    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-start justify-center pt-24 p-4 font-sans" dir="rtl">
-      <div className="w-full max-w-xl bg-[#0e081c] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-slide-down">
-        <Command className="w-full" label="شريط الأوامر السريعة">
-          <div className="flex items-center px-4 border-b border-white/10">
-            <Search size={16} className="text-slate-400 ml-2" />
-            <Command.Input
-              placeholder="ابحث عن صفحة، إعداد، أو إجراء سريع... (Ctrl+K)"
-              className="w-full bg-transparent py-3.5 text-xs text-white placeholder-slate-500 focus:outline-none"
-            />
-            <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-white">
-              <X size={16} />
-            </button>
-          </div>
-
-          <Command.List className="max-h-72 overflow-y-auto p-2 text-xs space-y-1">
-            <Command.Empty className="p-4 text-center text-slate-500">لا توجد نتائج مطابقة.</Command.Empty>
-
-            <Command.Group heading="التنقل السريع" className="text-[10px] text-slate-500 px-2 py-1 font-mono">
-              <Command.Item
-                onSelect={() => navigateTo("/dashboard")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <LayoutDashboard size={14} className="text-purple-400" />
-                <span>لوحة العمليات والمبيعات</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => navigateTo("/inbox")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <MessageSquare size={14} className="text-purple-400" />
-                <span>صندوق المحادثات الموحد (Omnichannel Inbox)</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => navigateTo("/catalog")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <Package size={14} className="text-purple-400" />
-                <span>كتالوج وتدريب الذكاء الاصطناعي</span>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => navigateTo("/settings")}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                <Settings size={14} className="text-purple-400" />
-                <span>إعدادات المتجر وفريق العمل</span>
-              </Command.Item>
-            </Command.Group>
-          </Command.List>
-        </Command>
+    <Command.Dialog
+      open={open}
+      onOpenChange={setOpen}
+      label="انتقال سريع"
+      overlayClassName="fixed inset-0 z-50 bg-ink/50"
+      contentClassName="fixed inset-x-4 top-24 z-50 mx-auto max-w-lg overflow-hidden rounded-lg border border-line bg-paper"
+    >
+      <div className="flex items-center gap-3 border-b border-line px-4">
+        <SearchIcon className="text-muted" />
+        <Command.Input placeholder="عايز تروح فين؟" className="h-14 w-full bg-transparent text-base outline-none" />
       </div>
-    </div>
+      <Command.List className="max-h-80 overflow-y-auto p-2">
+        <Command.Empty className="p-4 text-muted">مفيش صفحة بالاسم ده.</Command.Empty>
+        {MERCHANT_NAV.map(({ href, label }) => {
+          const Icon = NAV_ICONS[href];
+          return (
+            <Command.Item
+              key={href}
+              onSelect={() => { setOpen(false); router.push(href); }}
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 font-semibold data-[selected=true]:bg-pen-soft data-[selected=true]:text-pen"
+            >
+              <Icon /> {label}
+            </Command.Item>
+          );
+        })}
+      </Command.List>
+    </Command.Dialog>
   );
 }

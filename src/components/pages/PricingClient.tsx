@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
-import { Logo } from "@/components/Logo";
+import { CheckIcon } from "@/components/icons";
+import { PublicShell, Questions } from "@/components/PublicShell";
 
 const PLANS = [
   {
@@ -31,53 +31,48 @@ export default function PricingClient() {
   const [yearly, setYearly] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#07040D] text-white font-sans" dir="rtl">
-      <header className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
-        <Logo size="sm" />
-        <Link href="/login" className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-5 py-2.5 text-sm font-bold">دخول</Link>
-      </header>
-      <main className="max-w-5xl mx-auto px-5 py-10 space-y-12">
-        <div className="text-center space-y-5">
-          <h1 className="text-3xl md:text-5xl font-extrabold">الأسعار</h1>
-          <p className="text-slate-300">جرّب الأول، وبعدين اختار اللي يناسبك.</p>
-          <div className="inline-flex p-1 rounded-xl bg-white/5 border border-white/10 text-sm" role="group" aria-label="مدة الدفع">
+    <PublicShell>
+      <div className="mx-auto max-w-6xl px-5 py-12 lg:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 className="text-5xl lg:text-6xl">الأسعار</h1>
+            <p className="mt-2 text-lg text-muted">جرّب الأول، وبعدين اختار اللي يناسبك.</p>
+          </div>
+          <div className="inline-flex rounded-md border-2 border-line" role="group" aria-label="مدة الدفع">
             {[false, true].map((y) => (
               <button key={String(y)} onClick={() => setYearly(y)} aria-pressed={yearly === y}
-                className={`min-h-11 px-5 rounded-lg font-semibold ${yearly === y ? "bg-purple-600" : "text-slate-300"}`}>
+                className={`min-h-11 px-4 font-semibold transition-colors ${yearly === y ? "bg-ink text-white" : "hover:text-pen"}`}>
                 {y ? "سنوي (خصم 20%)" : "شهري"}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-5">
+        <div className="mt-10 border-t-2 border-ink">
           {PLANS.map((p) => (
-            <section key={p.name} className="rounded-2xl bg-white/[0.03] border border-white/10 p-6 flex flex-col gap-5">
-              <h2 className="text-lg font-bold">{p.name}</h2>
+            <section key={p.name} className="grid gap-5 border-b border-line py-8 md:grid-cols-[14rem_1fr_12rem] md:items-center md:gap-10">
               <div>
-                <span className="text-4xl font-black">{(yearly ? p.yearly : p.monthly).toLocaleString("en-US")}</span>
-                <span className="text-sm text-slate-400"> ج.م{p.monthly > 0 && " في الشهر"}</span>
+                <h2 className="text-2xl">{p.name}</h2>
+                <p>
+                  <span className="text-4xl font-bold">{(yearly ? p.yearly : p.monthly).toLocaleString("en-US")}</span>
+                  <span className="text-muted"> جنيه{p.monthly > 0 && " في الشهر"}</span>
+                </p>
               </div>
-              <ul className="space-y-3 text-sm text-slate-200 flex-1">
+              <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
                 {p.features.map((f) => (
-                  <li key={f} className="flex gap-2.5"><Check size={17} className="text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" /> {f}</li>
+                  <li key={f} className="flex gap-2.5"><CheckIcon size={18} className="mt-1 shrink-0 text-pen" /> {f}</li>
                 ))}
               </ul>
-              <Link href={p.href} className="min-h-12 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-sm flex items-center justify-center">{p.cta}</Link>
+              <Link href={p.href} className={`btn ${p.monthly === 0 ? "btn-pen" : "btn-line"}`}>{p.cta}</Link>
             </section>
           ))}
         </div>
 
-        <section className="space-y-3 pb-10">
-          <h2 className="text-2xl font-bold mb-5">أسئلة شائعة</h2>
-          {FAQS.map((f) => (
-            <details key={f.q} className="rounded-2xl bg-white/[0.03] border border-white/10 p-5">
-              <summary className="cursor-pointer font-semibold">{f.q}</summary>
-              <p className="mt-3 text-sm text-slate-300 leading-relaxed">{f.a}</p>
-            </details>
-          ))}
-        </section>
-      </main>
-    </div>
+        <div className="mt-16 grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-16">
+          <h2 className="text-4xl">إزاي بنحسبها؟</h2>
+          <Questions items={FAQS} />
+        </div>
+      </div>
+    </PublicShell>
   );
 }

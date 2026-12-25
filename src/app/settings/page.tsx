@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bot, LogOut, Save, User, Users } from "lucide-react";
+import { DoorIcon } from "@/components/icons";
+import { Page } from "@/components/Page";
 import { AssistantSettings } from "@/components/settings/AssistantSettings";
 import { toast } from "@/components/ui/Toast";
 
@@ -17,7 +18,6 @@ interface TeamMember {
 
 const ROLE_LABEL: Record<TeamMember["role"], string> = { owner: "صاحب الحساب", admin: "مدير", agent: "موظف مبيعات", viewer: "مشاهدة فقط" };
 const STATUS_LABEL: Record<TeamMember["status"], string> = { active: "نشط", pending: "في الانتظار", revoked: "موقوف" };
-const inputClass = "w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition disabled:opacity-60";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabType>("assistant");
@@ -49,7 +49,7 @@ export default function SettingsPage() {
       });
       if (res.status === 403) toast("error", "صاحب الحساب أو المدير بس يقدر يعدّل البيانات");
       else if (!res.ok) toast("error", "معرفناش نحفظ، جرب تاني");
-      else toast("success", "تم حفظ البيانات");
+      else toast("success", "اتحفظ");
     } catch {
       toast("error", "معرفناش نحفظ، اتأكد من النت");
     } finally {
@@ -68,84 +68,58 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07040D] text-white p-6 md:p-10 font-sans pb-24" dir="rtl">
-      <div className="max-w-3xl mx-auto">
-        <h1 className="text-2xl md:text-3xl font-extrabold mb-6">الإعدادات</h1>
-
-        <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4 mb-6">
-          {([
-            { id: "assistant", label: "المساعد", icon: Bot },
-            { id: "profile", label: "بيانات المتجر", icon: User },
-            { id: "team", label: "فريق العمل", icon: Users },
-          ] as const).map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition ${
-                activeTab === id ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {loadError && <p className="text-sm text-red-300 mb-4">مقدرناش نحمّل البيانات، حدّث الصفحة وجرب تاني.</p>}
-
-        {activeTab === "assistant" && <AssistantSettings />}
-
-        {activeTab === "profile" && profile && (
-          <form onSubmit={save} className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-4">
-            <label className="block text-xs font-semibold text-gray-300 space-y-2">
-              <span>اسم المتجر</span>
-              <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className={inputClass} required />
-            </label>
-            <label className="block text-xs font-semibold text-gray-300 space-y-2">
-              <span>رقم الموبايل</span>
-              <input type="tel" dir="ltr" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className={inputClass} />
-            </label>
-            <label className="block text-xs font-semibold text-gray-300 space-y-2">
-              <span>إيميل الدخول</span>
-              <input dir="ltr" value={profile.email} disabled className={inputClass} />
-            </label>
-            <div className="flex justify-end">
-              <button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-500 px-6 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 disabled:opacity-50">
-                <Save size={16} />
-                {saving ? "جاري الحفظ..." : "حفظ"}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {activeTab === "team" && members && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-4 overflow-x-auto">
-            <table className="w-full text-right text-sm">
-              <thead>
-                <tr className="border-b border-white/10 text-xs text-gray-400">
-                  <th className="pb-3 font-semibold">الإيميل</th>
-                  <th className="pb-3 font-semibold">الدور</th>
-                  <th className="pb-3 font-semibold">الحالة</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {members.map((m) => (
-                  <tr key={m.id}>
-                    <td className="py-3 font-mono text-xs">{m.email}</td>
-                    <td className="py-3 text-xs">{ROLE_LABEL[m.role] ?? m.role}</td>
-                    <td className="py-3 text-xs text-gray-400">{STATUS_LABEL[m.status] ?? m.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="text-xs text-gray-500">إضافة أعضاء جديدة للفريق هتتفتح قريباً.</p>
-          </div>
-        )}
-
-        <button onClick={logout} className="mt-8 min-h-11 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-sm text-red-300 flex items-center gap-2">
-          <LogOut size={16} /> تسجيل الخروج
-        </button>
+    <Page narrow title="الإعدادات">
+      <div className="flex border-b border-line" role="tablist" aria-label="أقسام الإعدادات">
+        {([["assistant", "المساعد"], ["profile", "بيانات المحل"], ["team", "الفريق"]] as const).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={activeTab === id}
+            onClick={() => setActiveTab(id)}
+            className={`-mb-px min-h-12 border-b-[3px] px-4 font-semibold transition-colors ${activeTab === id ? "border-pen text-pen" : "border-transparent text-muted hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-    </div>
+
+      {loadError && <p role="alert" className="note-error">مقدرناش نحمّل البيانات، حدّث الصفحة وجرب تاني.</p>}
+
+      {activeTab === "assistant" && <AssistantSettings />}
+
+      {activeTab === "profile" && profile && (
+        <form onSubmit={save} className="sheet space-y-5 p-5 md:p-6">
+          <label className="field-label">
+            اسم المحل
+            <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="field" required />
+          </label>
+          <label className="field-label">
+            رقم الموبايل
+            <input type="tel" dir="ltr" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="field" />
+          </label>
+          <label className="field-label">
+            إيميل الدخول
+            <input dir="ltr" value={profile.email} disabled className="field" />
+          </label>
+          <button type="submit" disabled={saving} className="btn btn-pen w-full sm:w-auto">{saving ? "بنحفظ..." : "حفظ"}</button>
+        </form>
+      )}
+
+      {activeTab === "team" && members && (
+        <section className="sheet p-5 md:p-6">
+          <ul className="divide-y divide-line">
+            {members.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 py-3 first:pt-0">
+                <span dir="ltr" className="min-w-0 break-all font-semibold">{m.email}</span>
+                <span className="text-muted">{ROLE_LABEL[m.role] ?? m.role}، {STATUS_LABEL[m.status] ?? m.status}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="border-t border-line pt-4 text-muted">إضافة موظفين لسه بنجهزها.</p>
+        </section>
+      )}
+
+      <button onClick={logout} className="btn btn-stamp -ms-3"><DoorIcon /> تسجيل الخروج</button>
+    </Page>
   );
 }
