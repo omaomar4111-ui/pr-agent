@@ -5,6 +5,7 @@ import { getChannelConnectionById } from '@/lib/channels/resolveTenant';
 import { cloudApiProvider } from '@/lib/channels/cloudApi';
 import { evolutionProvider } from '@/lib/channels/evolution';
 import { instagramProvider, messengerProvider } from '@/lib/channels/meta';
+import { viaZernio } from '@/lib/channels/zernio';
 import { webProvider } from '@/lib/channels/web';
 import type { ChannelConnection, ChannelProvider, ProviderKind, SendResult } from '@/lib/channels/types';
 
@@ -129,7 +130,10 @@ export const drainOutbox: DrainFn = (opts) =>
   createDrainOutbox({
     client: supabaseAdmin,
     getConnection: getChannelConnectionById,
-    providers: { cloud_api: cloudApiProvider, evolution: evolutionProvider, web: webProvider, messenger: messengerProvider, instagram: instagramProvider },
+    providers: {
+      cloud_api: viaZernio(cloudApiProvider), messenger: viaZernio(messengerProvider), instagram: viaZernio(instagramProvider), tiktok: viaZernio(null),
+      evolution: evolutionProvider, web: webProvider,
+    },
     commitCredits,
     releaseCredits,
   })(opts);

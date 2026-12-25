@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { instagramEnabled } from '@/lib/features';
-import { sessionTenant, unauthorized, forbidden, notImplemented } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, notImplemented, isUuid } from '@/lib/apiAuth';
 import { isMetaKind, metaVerifyToken } from '@/lib/channels/meta';
+import { PREFIX, zernio, ZernioError } from '@/lib/channels/zernio';
 import { getSiteUrl } from '@/lib/seo';
 
 /** Lists the signed-in tenant's real channel connections (no credentials returned). */
@@ -44,6 +45,16 @@ export async function POST(req: NextRequest) {
     if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
 
     if (action === 'disconnect' && typeof connectionId === 'string') {
+      // At the linking service first: if that fails the account still counts and could come back by itself.
+      const row = isUuid(connectionId) ? await supabaseAdmin.from('channel_connections').select('external_id').eq('id', connectionId).eq('tenant_id', ctx.tenantId).maybeSingle() : null;
+      const external = String(row?.data?.external_id ?? '');
+      if (external.startsWith(PREFIX)) {
+        try {
+          await zernio(`/accounts/${encodeURIComponent(external.slice(PREFIX.length))}`, { method: 'DELETE' });
+        } catch (e) {
+          if (!(e instanceof ZernioError && e.status === 404)) return NextResponse.json({ success: false, error: 'unlink_failed' }, { status: 502 });
+        }
+      }
       const { data, error } = await supabaseAdmin
         .from('channel_connections')
         .update({ status: 'disconnected', updated_at: new Date().toISOString() })

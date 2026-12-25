@@ -120,7 +120,12 @@ export function createGenerateReply(deps: GenerateReplyDeps): GenerateReplyFn {
 
     try {
       const created = await enqueue(tenantId, conversationId, triggerMessageId, text, 'reply');
-      // created=false: another run already queued it; the reservation is idempotent so nothing is double charged.
+      if (!created) {
+        const now = await deps.client.from('conversations').select('ai_enabled').eq('id', conversationId).maybeSingle();
+        // Staff took over while we were thinking: nothing was sent, so nothing is charged.
+        if (now.data?.ai_enabled === false) await deps.releaseCredits(reservationId, 'staff_took_over');
+      }
+      // Otherwise created=false: another run already queued it; the reservation is idempotent so nothing is double charged.
       return { status: created ? 'queued' : 'skipped' };
     } catch (e) {
       await deps.releaseCredits(reservationId, 'enqueue_failed').catch(() => {});

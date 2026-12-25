@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ChatLinkCard } from '@/components/ChatLinkCard';
+import { LinkChannels } from '@/components/LinkChannels';
 import { MetaConnect } from '@/components/MetaConnect';
 import { Page } from '@/components/Page';
 
@@ -20,6 +21,8 @@ const PLACES = [
 export default function ChannelsPage() {
   const [data, setData] = useState<DashboardChannels | null>(null);
   const [failed, setFailed] = useState(false);
+  const [oneTap, setOneTap] = useState<boolean | null>(null);
+  useEffect(() => { fetch('/api/channels/link').then((r) => r.json()).then((d) => setOneTap(!!d.enabled)).catch(() => setOneTap(false)); }, []);
 
   useEffect(() => {
     fetch('/api/dashboard')
@@ -30,11 +33,11 @@ export default function ChannelsPage() {
 
   return (
     <Page narrow title="اربط قنواتك" hint="العميل يبعتلك على واتساب أو ماسنجر أو إنستجرام، والمساعد يرد عليه هناك على طول.">
-      <MetaConnect />
-      <section className="sheet px-5 py-4">
+      {oneTap === null ? <p className="text-muted">بنحمّل...</p> : oneTap ? <LinkChannels /> : <MetaConnect />}
+      {oneTap === false && <section className="sheet px-5 py-4">
         <p className="flex items-center justify-between gap-3"><b className="text-lg">تيك توك</b><span className="text-muted">محتاج موافقة تيك توك</span></p>
         <p className="text-muted">تيك توك مابيسمحش لأي برنامج يرد على رسايلك غير لما يوافق عليه الأول. لحد ما يوافقوا، شغّل رسالة الترحيب من تيك توك وحط فيها رابط الشات اللي تحت.</p>
-      </section>
+      </section>}
       <h2 className="text-2xl">ورابط شات لأي مكان تاني</h2>
       {failed && <p role="alert" className="note-error">مقدرناش نحمّل الرابط، حدّث الصفحة وجرب تاني.</p>}
       <ChatLinkCard slug={data?.slug} />

@@ -48,7 +48,7 @@ async function audit(deps: InboundDeps, provider: ProviderKind, m: InboundMessag
   if (error) fail('audit', error);
 }
 
-const PLATFORM: Record<ProviderKind, string> = { web: 'web', cloud_api: 'whatsapp', evolution: 'whatsapp', messenger: 'facebook', instagram: 'instagram' };
+const PLATFORM: Record<ProviderKind, string> = { web: 'web', cloud_api: 'whatsapp', evolution: 'whatsapp', messenger: 'facebook', instagram: 'instagram', tiktok: 'tiktok' };
 
 export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
   return async (provider, messages) => {

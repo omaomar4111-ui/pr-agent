@@ -26,7 +26,7 @@ export function validSignature(secret: string, header: string | null, raw: strin
 }
 
 /** What the assistant is told when the customer sent something it cannot open. */
-const UNREAD: Partial<Record<InboundMessage['kind'], string>> = { audio: '(رسالة صوتية)', image: '(صورة)', other: '(ملف)' };
+export const UNREAD: Partial<Record<InboundMessage['kind'], string>> = { audio: '(رسالة صوتية)', image: '(صورة)', other: '(ملف)' };
 
 function parsePageEvents(body: Obj): InboundMessage[] {
   const out: InboundMessage[] = [];
