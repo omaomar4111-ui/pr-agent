@@ -6,6 +6,6 @@ export const MERCHANT_NAV = [
   { href: "/dashboard", label: "الرئيسية" },
   { href: "/inbox", label: "المحادثات" },
   { href: "/catalog", label: "المنتجات" },
-  { href: "/channels", label: "الرابط" },
+  { href: "/channels", label: "الربط" },
   { href: "/settings", label: "الإعدادات" },
 ] as const;

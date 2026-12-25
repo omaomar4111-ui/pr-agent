@@ -13,8 +13,9 @@ export async function GET(req: NextRequest) {
     if (!ctx) return unauthorized();
     const { data, error } = await supabaseAdmin
       .from('channel_connections')
-      .select('id, provider, external_id, status, created_at')
-      .eq('tenant_id', ctx.tenantId);
+      .select('id, provider, label, status, created_at')
+      .eq('tenant_id', ctx.tenantId)
+      .eq('status', 'active');
     if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
     return NextResponse.json({ success: true, channel, connections: data ?? [] });
   } catch {

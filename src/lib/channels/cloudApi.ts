@@ -3,7 +3,7 @@ import type {
   ChannelConnection, ChannelProvider, InboundMessage, OutboundMessage, SendResult,
 } from './types';
 
-const GRAPH = 'https://graph.facebook.com/v21.0';
+const GRAPH = 'https://graph.facebook.com/v26.0';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null;
@@ -32,7 +32,7 @@ export const cloudApiProvider: ChannelProvider = {
         const channelExternalId = String(meta.phone_number_id ?? '');
         const contacts = Array.isArray(value.contacts) ? value.contacts : [];
         for (const m of value.messages) {
-          if (!isObj(m) || !m.id || !m.from) continue;
+          if (!isObj(m) || !m.id || !m.from || m.type === 'reaction') continue;
           const from = String(m.from);
           const contact = contacts.find((c) => isObj(c) && c.wa_id === from);
           const name = isObj(contact) && isObj(contact.profile) ? contact.profile.name : undefined;

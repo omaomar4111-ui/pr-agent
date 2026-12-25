@@ -48,6 +48,8 @@ async function audit(deps: InboundDeps, provider: ProviderKind, m: InboundMessag
   if (error) fail('audit', error);
 }
 
+const PLATFORM: Record<ProviderKind, string> = { web: 'web', cloud_api: 'whatsapp', evolution: 'whatsapp', messenger: 'facebook', instagram: 'instagram' };
+
 export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
   return async (provider, messages) => {
     const result: ProcessInboundResult = { accepted: 0, duplicates: 0, dropped: 0 };
@@ -70,7 +72,7 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
       const cust = await deps.client
         .from('customers')
         .upsert(
-          { tenant_id: conn.tenantId, platform: provider === 'web' ? 'web' : 'whatsapp', platform_id: m.externalUserId, ...(m.externalUserName ? { name: m.externalUserName } : {}) },
+          { tenant_id: conn.tenantId, platform: PLATFORM[provider], platform_id: m.externalUserId, ...(m.externalUserName ? { name: m.externalUserName } : {}) },
           { onConflict: 'tenant_id,platform,platform_id' },
         )
         .select('id')
@@ -138,7 +140,8 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
         continue; // a stop word is never answered
       }
 
-      if (m.kind === 'text') {
+      // A photo or voice note the channel described in words is answered too.
+      if (m.text) {
         await deps.enqueueReply({ tenantId: conn.tenantId, conversationId, messageId: ins.data.id });
       }
     }

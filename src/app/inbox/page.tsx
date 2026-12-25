@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { PersonIcon, RobotIcon, SearchIcon, SendIcon } from "@/components/icons";
+import { CHANNEL_NAME } from "@/lib/channels/names";
 import { ReplyReview, type Review } from "@/components/ReplyReview";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase";
@@ -21,7 +22,7 @@ interface ConversationItem {
   id: string;
   customerName: string;
   phone: string;
-  channel: "instagram" | "whatsapp" | "web";
+  channel: string;
   lastMessage: string;
   time: string;
   unread: boolean;
@@ -379,7 +380,7 @@ export default function InboxPage() {
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="truncate font-bold">{nameOf(c)}</span>
-                    <span className="shrink-0 text-sm text-muted">{c.time}</span>
+                    <span className="shrink-0 text-sm text-muted">{c.channel !== "web" && CHANNEL_NAME[c.channel] ? `${CHANNEL_NAME[c.channel]}، ` : ""}{c.time}</span>
                   </span>
                   <span className={`block truncate text-[0.9375rem] ${c.unread ? "font-semibold" : "text-muted"}`}>{c.lastMessage}</span>
                   {c.needsHuman && <span className="mt-1 inline-block rounded-sm bg-carbon px-2 text-sm font-semibold">محتاجك</span>}
@@ -401,6 +402,7 @@ export default function InboxPage() {
                 <button type="button" onClick={() => setThreadOpen(false)} className="btn btn-plain -ms-3 md:hidden">رجوع</button>
                 <div className="min-w-0">
                   <h2 className="truncate font-sans text-lg font-bold">{nameOf(activeConv)}</h2>
+                  {CHANNEL_NAME[activeConv.channel] && <p className="text-sm text-muted">{CHANNEL_NAME[activeConv.channel]}</p>}
                   {activeConv.phone && <bdi dir="ltr" className="block text-sm text-muted">{activeConv.phone}</bdi>}
                 </div>
               </div>

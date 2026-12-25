@@ -1,4 +1,4 @@
-export type ProviderKind = 'cloud_api' | 'evolution' | 'web';
+export type ProviderKind = 'cloud_api' | 'evolution' | 'web' | 'messenger' | 'instagram';
 
 export interface ChannelConnection {
   id: string;
