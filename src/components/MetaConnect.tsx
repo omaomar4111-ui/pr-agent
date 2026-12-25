@@ -6,8 +6,9 @@ import { toast } from '@/components/ui/Toast';
 import { CHANNEL_NAME } from '@/lib/channels/names';
 
 interface Asset { provider: string; id: string; label: string }
-interface Linked { id: string; provider: string; label: string | null }
-type Result = Asset & { state: 'on' | 'taken' | 'webhook' | 'register' | 'failed' };
+interface Linked { id: string; provider: string; label: string | null; status: string; callback?: string; verifyToken?: string }
+type Result = Asset & { state: 'on' | 'taken' | 'webhook' | 'register' | 'pin' | 'failed' };
+const RETRY: Result['state'][] = ['pin', 'register', 'failed'];
 
 const KINDS = ['cloud_api', 'messenger', 'instagram'];
 const ERRORS: Record<string, string> = {
@@ -16,11 +17,13 @@ const ERRORS: Record<string, string> = {
   bad_secret: 'مفتاح التطبيق (App Secret) مش بتاع نفس التطبيق. راجعه.',
   meta_down: 'ميتا مش بترد دلوقتي. جرب كمان دقيقة.',
   forbidden: 'صاحب الحساب أو المدير بس يقدر يربط.',
+  bad_pin: 'رقم الأمان لازم يكون 6 أرقام.',
 };
 const STATE: Record<Result['state'], string> = {
   on: 'اتربط. المساعد هيرد هنا',
   taken: 'مربوط بمحل تاني على PR Agent. افصله من هناك الأول',
   webhook: 'فاضل خطوة واحدة تحت',
+  pin: 'رقم الأمان بتاع واتساب مش مظبوط. اكتبه تحت وجرب تاني',
   register: 'ميتا ماقبلتش تشغّل الرقم. اتأكد إنه متأكد في WhatsApp Manager، وجرب تاني',
   failed: 'ميتا ماسمحتش. راجع صلاحيات المفتاح في الخطوة 4، وجرب تاني',
 };
@@ -42,7 +45,7 @@ export function MetaConnect() {
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [results, setResults] = useState<Result[] | null>(null);
-  const [manual, setManual] = useState<{ callback: string; verifyToken: string } | null>(null);
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
@@ -75,16 +78,23 @@ export function MetaConnect() {
     setAssets(d.assets);
     setPicked(d.assets.map(keyOf));
   };
-  const connect = async () => {
-    const d = await call({ action: 'connect', picks: assets!.filter((a) => picked.includes(keyOf(a))) });
-    if (!d) return;
-    setResults(d.results);
-    setManual(d.manual);
-    setAssets(null);
+  const close = () => {
     setOpen(false);
-    // The keys are saved encrypted on the server; nothing is kept in the page.
+    setAssets(null);
+    setResults(null);
+    setError('');
+    setPin('');
     setToken('');
     setSecret('');
+  };
+  const connect = async () => {
+    const d = await call({ action: 'connect', picks: assets!.filter((a) => picked.includes(keyOf(a))), ...(pin ? { pin } : {}) });
+    if (!d) return;
+    const again = (d.results as Result[]).filter((r) => RETRY.includes(r.state)).map(keyOf);
+    // Something to retry: stay here with the keys. Otherwise drop them from the page.
+    if (again.length) setPicked(again);
+    else close();
+    setResults(d.results);
     void load();
   };
   const unlink = async (id: string) => {
@@ -94,20 +104,26 @@ export function MetaConnect() {
     void load();
   };
 
+  const askPin = !!results?.some((r) => r.state === 'pin');
+  // What is still to be pasted in Meta, once per app. Comes from the server, so it survives a reload.
+  const steps = [...new Map((linked ?? []).filter((c) => c.status === 'pending' && c.callback).map((c) => [c.callback, c])).values()];
+
   return (
     <section className="sheet">
       <ul className="divide-y divide-line">
         {KINDS.map((k) => {
-          const on = (linked ?? []).filter((c) => c.provider === k);
+          const mine = (linked ?? []).filter((c) => c.provider === k);
+          const on = mine.some((c) => c.status === 'active');
+          const half = !on && mine.some((c) => c.status === 'pending');
           return (
             <li key={k} className="px-5 py-4">
               <p className="flex items-center justify-between gap-3">
                 <b className="text-lg">{CHANNEL_NAME[k]}</b>
-                <span className={on.length ? 'flex items-center gap-1 font-semibold text-pen' : 'text-muted'}>{on.length ? <><CheckIcon /> المساعد بيرد</> : linked ? 'مش مربوط' : '...'}</span>
+                <span className={on ? 'flex items-center gap-1 font-semibold text-pen' : half ? 'font-semibold' : 'text-muted'}>{on ? <><CheckIcon /> المساعد بيرد</> : half ? 'فاضل خطوة' : linked ? 'مش مربوط' : '...'}</span>
               </p>
-              {on.map((c) => (
+              {mine.map((c) => (
                 <p key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-muted">
-                  <span dir="auto" className="min-w-0 break-words">{c.label}</span>
+                  <span className="min-w-0 break-words"><span dir="auto">{c.label}</span>{on && c.status === 'pending' && <b className="text-ink"> (فاضل خطوة)</b>}</span>
                   {removing === c.id ? (
                     <span className="flex gap-1">
                       <button onClick={() => void unlink(c.id)} className="btn bg-stamp text-white">أيوه، افصله</button>
@@ -127,13 +143,17 @@ export function MetaConnect() {
             {results.map((r) => <li key={keyOf(r)}><b>{CHANNEL_NAME[r.provider]}</b> <span dir="auto">{r.label}</span>: {STATE[r.state]}</li>)}
           </ul>
         )}
-        {manual && (
-          <div className="space-y-2">
-            <p>افتح التطبيق في ميتا، وادخل على Webhooks، وحط الاتنين دول، وعلّم على messages:</p>
-            <label className="field-label">Callback URL<input readOnly dir="ltr" value={manual.callback} onFocus={(e) => e.target.select()} className="field" /></label>
-            <label className="field-label">Verify token<input readOnly dir="ltr" value={manual.verifyToken} onFocus={(e) => e.target.select()} className="field" /></label>
+        {steps.map((c) => (
+          <div key={c.callback} className="space-y-2">
+            {c.verifyToken ? (
+              <>
+                <p>فاضل خطوة: افتح التطبيق في ميتا، وادخل على Webhooks، وحط الاتنين دول، وعلّم على messages. وبعدها ابعت رسالة تجربة.</p>
+                <label className="field-label">Callback URL<input readOnly dir="ltr" value={c.callback} onFocus={(e) => e.target.select()} className="field" /></label>
+                <label className="field-label">Verify token<input readOnly dir="ltr" value={c.verifyToken} onFocus={(e) => e.target.select()} className="field" /></label>
+              </>
+            ) : <p>فاضل خطوة في ميتا. صاحب الحساب أو المدير يقدر يكملها من هنا.</p>}
           </div>
-        )}
+        ))}
 
         {!open ? (
           <button onClick={() => { setOpen(true); setResults(null); }} className="btn btn-pen btn-lg w-full">{linked?.length ? 'اربط حساب تاني' : 'اربط واتساب وماسنجر وإنستجرام'}</button>
@@ -147,10 +167,16 @@ export function MetaConnect() {
                 <span><b>{CHANNEL_NAME[a.provider]}</b> <span dir="auto">{a.label}</span></span>
               </label>
             ))}
+            {askPin && (
+              <div className="space-y-1">
+                <label className="field-label">رقم الأمان بتاع واتساب (6 أرقام)<input inputMode="numeric" autoComplete="off" dir="ltr" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="field" /></label>
+                <p className="text-sm text-muted">هتلاقيه في WhatsApp Manager، اختار الرقم، بعدها Two-step verification.</p>
+              </div>
+            )}
             {error && <p role="alert" className="note-error">{error}</p>}
             <div className="flex gap-2">
-              {assets.length > 0 && <button disabled={busy || !picked.length} onClick={() => void connect()} className="btn btn-pen">{busy ? 'بنربط...' : 'اربط وشغّل المساعد'}</button>}
-              <button onClick={() => setAssets(null)} className="btn btn-plain">رجوع</button>
+              {assets.length > 0 && <button disabled={busy || !picked.length || (pin.length > 0 && pin.length < 6)} onClick={() => void connect()} className="btn btn-pen">{busy ? 'بنربط...' : 'اربط وشغّل المساعد'}</button>}
+              <button onClick={() => { setAssets(null); setResults(null); setPin(''); }} className="btn btn-plain">رجوع</button>
             </div>
           </div>
         ) : (
@@ -173,7 +199,7 @@ export function MetaConnect() {
             {error && <p role="alert" className="note-error">{error}</p>}
             <div className="flex gap-2">
               <button type="submit" disabled={busy || !token.trim() || !secret.trim()} className="btn btn-pen">{busy ? 'بندوّر...' : 'هات صفحاتي وأرقامي'}</button>
-              <button type="button" onClick={() => setOpen(false)} className="btn btn-plain">إلغاء</button>
+              <button type="button" onClick={close} className="btn btn-plain">إلغاء</button>
             </div>
             <p className="text-sm text-muted">المفتاحين بيتحفظوا مشفّرين، ومحدش يقدر يشوفهم تاني من هنا.</p>
           </form>

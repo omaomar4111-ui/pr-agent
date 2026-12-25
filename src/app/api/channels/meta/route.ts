@@ -24,8 +24,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, assets: assets.map(({ provider, id, label }) => ({ provider, id, label })) });
     }
     if (body?.action === 'connect' && Array.isArray(body.picks) && body.picks.length && body.picks.length <= 50) {
+      const pin = cleanText(body.pin, 6) ?? undefined;
+      if (body.pin && !/^\d{6}$/.test(pin ?? '')) return NextResponse.json({ success: false, error: 'bad_pin' }, { status: 400 });
       const origin = getSiteUrl();
-      const done = await connectAssets({ tenantId: ctx.tenantId, token, secret, origin, picks: body.picks.map((p: { provider?: unknown; id?: unknown }) => ({ provider: String(p?.provider), id: String(p?.id) })) });
+      const done = await connectAssets({ tenantId: ctx.tenantId, token, secret, origin, pin, picks: body.picks.map((p: { provider?: unknown; id?: unknown }) => ({ provider: String(p?.provider), id: String(p?.id) })) });
       return NextResponse.json({ success: true, ...done });
     }
     return invalidRequest();

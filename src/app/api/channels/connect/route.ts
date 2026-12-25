@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { instagramEnabled } from '@/lib/features';
 import { sessionTenant, unauthorized, forbidden, notImplemented } from '@/lib/apiAuth';
+import { isMetaKind, metaVerifyToken } from '@/lib/channels/meta';
+import { getSiteUrl } from '@/lib/seo';
 
 /** Lists the signed-in tenant's real channel connections (no credentials returned). */
 export async function GET(req: NextRequest) {
@@ -13,11 +15,19 @@ export async function GET(req: NextRequest) {
     if (!ctx) return unauthorized();
     const { data, error } = await supabaseAdmin
       .from('channel_connections')
-      .select('id, provider, label, status, created_at')
+      .select('id, provider, label, status, created_at, app_id')
       .eq('tenant_id', ctx.tenantId)
-      .eq('status', 'active');
+      .neq('status', 'disconnected');
     if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
-    return NextResponse.json({ success: true, channel, connections: data ?? [] });
+    const manages = ctx.role === 'owner' || ctx.role === 'admin';
+    // Columns are picked one by one: stored keys never leave the server.
+    const connections = (data ?? []).map((c) => ({
+      id: c.id, provider: c.provider, label: c.label, status: c.status, created_at: c.created_at,
+      ...(c.status === 'pending' && c.app_id && isMetaKind(c.provider)
+        ? { callback: `${getSiteUrl()}/api/webhooks/meta/${c.app_id}`, ...(manages ? { verifyToken: metaVerifyToken(c.app_id) } : {}) }
+        : {}),
+    }));
+    return NextResponse.json({ success: true, channel, connections });
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
