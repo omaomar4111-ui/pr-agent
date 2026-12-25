@@ -15,6 +15,7 @@ export const PRIVATE_PATHS = [
   "/catalog",
   "/channels",
   "/onboarding",
+  "/join",
 ] as const;
 
 /** Site origin from NEXT_PUBLIC_SITE_URL; falls back to the default when unset or invalid. */

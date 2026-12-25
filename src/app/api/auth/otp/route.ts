@@ -253,10 +253,12 @@ export async function PUT(req: Request) {
     });
 
     let session: SessionTokens | null = null;
+    let next: "/join" | "/onboarding" = "/onboarding";
     // Verified email: ensure tenant + owner + trial exist (idempotent). Tenant comes from the DB only.
     if (!isPhone && isSupabaseConfigured()) {
       try {
-        await signupMerchant(supabaseAdmin as unknown as SignupClient, identifier);
+        const signup = await signupMerchant(supabaseAdmin as unknown as SignupClient, identifier);
+        if (signup.invite) next = "/join";
       } catch (e) {
         console.error("Signup provisioning failed:", (e as Error)?.message);
         return NextResponse.json({ error: "تعذر إنشاء الحساب، حاول مرة أخرى" }, { status: 500 });
@@ -269,7 +271,7 @@ export async function PUT(req: Request) {
       }
     }
 
-    const res = NextResponse.json({ success: true, message: "تم التحقق بنجاح" });
+    const res = NextResponse.json({ success: true, message: "تم التحقق بنجاح", next });
     if (session) setSessionCookies(res, session);
     return res;
   } catch (error) {

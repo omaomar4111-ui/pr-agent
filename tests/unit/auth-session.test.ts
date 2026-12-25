@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { POST as sendOtp, PUT as verifyOtp } from '@/app/api/auth/otp/route';
 import { POST as logout } from '@/app/api/auth/logout/route';
 import { devMemoryStore } from '@/lib/rateLimit';
+import { signupMerchant } from '@/lib/auth/signup';
 
 const mint = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabaseClient', () => ({ isSupabaseConfigured: () => true, supabaseAdmin: {} }));
@@ -47,6 +48,16 @@ describe('OTP login session', () => {
     const text = await res.text();
     expect(text).not.toContain(AT);
     expect(text).not.toContain(RT);
+  });
+
+  it('says where to go next: the invite page only when an invite waits', async () => {
+    const next = async (email: string, ip: string) => {
+      const code = await issueCode(email, ip);
+      return (await (await verifyOtp(req('PUT', { email, code }, ip))).json()).next;
+    };
+    expect(await next('e@example.com', '5.5.5.5')).toBe('/onboarding');
+    vi.mocked(signupMerchant).mockResolvedValueOnce({ userId: 'u1', tenantId: null, created: false, invite: { memberId: 'm1', shop: 's' } });
+    expect(await next('f@example.com', '6.6.6.6')).toBe('/join');
   });
 
   it('sets no cookies on a wrong code', async () => {
