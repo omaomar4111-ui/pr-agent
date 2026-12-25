@@ -6,9 +6,29 @@ import Link from "next/link";
 export default function ContactClient() {
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (sending) return;
+    const data = new FormData(e.currentTarget);
+    setSending(true);
+    setError("");
+    try {
+      const res = await fetch("/api/support", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: data.get("name"), contact: data.get("contact"), message: data.get("message") }),
+      });
+      if (res.ok) return setSubmitted(true);
+      const j = await res.json().catch(() => ({}));
+      setError(j.error || "رسالتك ما وصلتش، جرب تاني بعد شوية.");
+    } catch {
+      setError("رسالتك ما وصلتش، اتأكد من النت وجرب تاني.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -26,20 +46,20 @@ export default function ContactClient() {
         <div className="flex items-center gap-6 text-[14px]">
           <Link href="/about" className="text-[#9a9a9a] hover:text-white transition-colors">عن المنصة</Link>
           <Link href="/pricing" className="text-[#9a9a9a] hover:text-white transition-colors">الأسعار</Link>
-          <Link href="/inbox" className="bg-[#8052ff] text-white px-5 py-2 rounded-[24px]">دخول المنصة</Link>
+          <Link href="/login" className="bg-[#8052ff] text-white px-5 py-2 rounded-[24px]">دخول المنصة</Link>
         </div>
       </header>
 
       {/* Main Form */}
       <main className="max-w-[650px] mx-auto px-6 py-16 text-right">
         <span className="text-[#8052ff] text-[13px] font-semibold tracking-wider uppercase block mb-3">
-          ✦ تواصل مع فريق المبيعات والاستشارات
+          ✦ تواصل معنا
         </span>
         <h1 className="text-[40px] font-normal tracking-tight text-white mb-4">
-          كيف يمكننا مساعدة متجرك في النمو؟
+          نساعدك في إيه؟
         </h1>
         <p className="text-[16px] font-extralight text-[#9a9a9a] mb-10 leading-relaxed">
-          سواء كنت تريد ربط واتساب أو إنستجرام، أو تحتاج حلاً مخصصاً للشركات الكبرى، فريقنا جاهز للتواصل معك خلال ساعتين.
+          عندك سؤال، أو عايز تشترك في باقة؟ ابعتلنا وهنرد عليك.
         </p>
 
         {submitted ? (
@@ -47,17 +67,21 @@ export default function ContactClient() {
             <div className="w-12 h-12 rounded-full bg-[#15846e]/20 text-[#15846e] text-[24px] mx-auto flex items-center justify-center">
               ✓
             </div>
-            <h3 className="text-[20px] font-normal text-white">تم استلام رسالتك بنجاح!</h3>
+            <h3 className="text-[20px] font-normal text-white">رسالتك وصلت</h3>
             <p className="text-[14px] font-extralight text-[#9a9a9a]">
-              سيقوم أحد مستشارينا بالتواصل معك عبر واتساب لتحديد موعد العرض التجريبي وتفعيل حسابك.
+              هنرد عليك على الرقم أو الإيميل اللي كتبته.
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
+            {error && <p role="alert" className="text-[14px] text-red-300">{error}</p>}
             <div>
               <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">اسمك أو اسم المتجر</label>
               <input
                 required
+                name="name"
+                aria-label="اسمك أو اسم المتجر"
+                maxLength={100}
                 type="text"
                 placeholder="مثال: متجر لافندر"
                 className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white placeholder-[#555] focus:outline-none focus:border-[#8052ff]"
@@ -65,38 +89,39 @@ export default function ContactClient() {
             </div>
 
             <div>
-              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">رقم الواتساب للتواصل</label>
+              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">رقم الواتساب أو الإيميل</label>
               <input
                 required
-                type="tel"
+                name="contact"
+                aria-label="رقم الواتساب أو الإيميل"
+                maxLength={100}
+                type="text"
+                dir="ltr"
                 placeholder="010XXXXXXXX"
                 className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white placeholder-[#555] focus:outline-none focus:border-[#8052ff]"
               />
             </div>
 
             <div>
-              <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">حجم المحادثات الشهرية التقديري</label>
-              <select className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white focus:outline-none focus:border-[#8052ff]">
-                <option value="1">أقل من 1,000 محادثة شهرياً</option>
-                <option value="2">من 1,000 إلى 5,000 محادثة</option>
-                <option value="3">أكثر من 10,000 محادثة شهرياً</option>
-              </select>
-            </div>
-
-            <div>
               <label className="block text-[13px] text-[#9a9a9a] mb-2 font-extralight">رسالتك أو استفسارك</label>
               <textarea
+                name="message"
+                aria-label="رسالتك"
+                required
+                minLength={10}
+                maxLength={2000}
                 rows={4}
-                placeholder="أخبرنا عن التحديات التي تواجهها في خدمة العملاء أو تحويلات إنستاباي..."
+                placeholder="اكتب سؤالك، أو الباقة اللي عايز تشترك فيها"
                 className="w-full bg-[#0a0a0a] border border-[#222222] rounded-[18px] px-5 py-3.5 text-white placeholder-[#555] focus:outline-none focus:border-[#8052ff]"
               />
             </div>
 
             <button
               type="submit"
+              disabled={sending}
               className="w-full bg-[#8052ff] hover:bg-[#7042f0] text-white text-[15px] font-medium py-4 rounded-[22px] transition-all hover:scale-[1.01]"
             >
-              إرسال الطلب وحجز استشارة سريعة
+              {sending ? "بنبعت..." : "إرسال"}
             </button>
           </form>
         )}

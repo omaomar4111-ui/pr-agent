@@ -30,6 +30,8 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 
 - 2026-12-25 hardening pass: client roles read-only (20270102), response headers, receipt checks, quantity limits, prompt rules. Applied on dev; the future production DB needs every migration.
 
+- 2026-12-25 noon: merchant pages redirect to login without a session; product edit/delete; assistant settings with web chat switch; contact form really saves; public pages list only working features; due replies retried from page polling (no cron). Open: a paid plan does not raise max_active_contacts (billing, needs Omar); orders are not created from the inbox yet.
+
 ## Run lock
 RUN LOCK: none
 

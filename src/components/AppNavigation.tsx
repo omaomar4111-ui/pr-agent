@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isMerchantPage } from "@/lib/merchantPages";
 import { Logo } from "@/components/Logo";
 import { LayoutDashboard, MessageSquare, Package, Share2, Settings, Menu, X } from "lucide-react";
 
@@ -16,13 +17,12 @@ export function AppNavigation() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // If on landing page, pricing, login or about, don't show the internal SaaS bar or show public navbar
-  const isPublicRoute = pathname === "/" || pathname === "/login" || pathname === "/pricing" || pathname === "/about" || pathname.startsWith("/c/");
+  const isPublicRoute = !isMerchantPage(pathname);
 
   const navItems: NavItem[] = [
     { label: "لوحة العمليات", href: "/dashboard", icon: <LayoutDashboard size={16} /> },
     { label: "صندوق المحادثات", href: "/inbox", icon: <MessageSquare size={16} /> },
-    { label: "كتالوج الـ AI", href: "/catalog", icon: <Package size={16} /> },
+    { label: "المنتجات", href: "/catalog", icon: <Package size={16} /> },
     { label: "قنوات التواصل", href: "/channels", icon: <Share2 size={16} /> },
     { label: "الإعدادات", href: "/settings", icon: <Settings size={16} /> },
   ];

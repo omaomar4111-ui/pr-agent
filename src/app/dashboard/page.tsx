@@ -181,14 +181,14 @@ export default function MerchantDashboard() {
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold transition"
           >
             <Sparkles size={14} className="text-purple-400" />
-            تدريب الكتالوج (AI)
+            المنتجات والأسعار
           </Link>
           <Link
             href="/inbox"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-xs font-semibold shadow-[0_0_20px_rgba(168,85,247,0.3)] transition"
           >
             <MessageSquare size={14} />
-            المحادثات الموحدة
+            المحادثات
           </Link>
         </div>
       </div>
@@ -283,7 +283,7 @@ export default function MerchantDashboard() {
               <AnimatePresence>
                 {filteredOrders?.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400">
-                    لا توجد طلبات تطابق معايير البحث المحددة.
+                    {data?.recentOrders?.length ? 'مفيش طلبات بالبحث ده.' : 'لسه مفيش طلبات.'}
                   </div>
                 ) : (
                   filteredOrders?.map((order: Order) => (
@@ -356,7 +356,7 @@ export default function MerchantDashboard() {
               <AnimatePresence>
                 {data?.pendingInstaPay?.length === 0 ? (
                   <div className="p-4 text-center text-xs text-slate-400">
-                    لا توجد تحويلات معلقة، جميع الإشعارات معتمدة.
+                    مفيش تحويلات مستنية مراجعة.
                   </div>
                 ) : (
                   data?.pendingInstaPay?.map((tx: InstaPayTx) => (

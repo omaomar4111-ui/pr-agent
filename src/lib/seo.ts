@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const DEFAULT_SITE_URL = "https://pr-agent-ai.vercel.app";
+export const DEFAULT_SITE_URL = "https://pr-agent.vercel.app";
 export const SITE_NAME = "PR Agent";
 
 /** Public, indexable pages. Single source of truth for sitemap + robots. */

@@ -27,7 +27,7 @@ export function ToastContainer() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 font-sans" dir="rtl">
+    <div className="fixed top-20 inset-x-4 sm:inset-x-auto sm:left-6 z-[70] flex flex-col gap-2.5 pointer-events-none [&>*]:pointer-events-auto" dir="rtl">
       {toasts.map((t) => {
         const Icon = icons[t.type];
         return (

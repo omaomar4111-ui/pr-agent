@@ -4,7 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "عن المنصة",
-  description: "تعرف على PR Agent: منصة ذكاء اصطناعي لأتمتة خدمة العملاء والمبيعات للتجارة الإلكترونية في مصر والشرق الأوسط.",
+  description: "PR Agent مساعد آلي بيرد على عملاء المحلات والشركات الصغيرة في مصر بالعامية.",
   path: "/about",
 });
 

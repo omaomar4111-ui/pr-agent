@@ -1,8 +1,11 @@
 import type { NextRequest } from 'next/server';
+import { gate } from '@/lib/auth/gate';
 import { refreshSessionCookies } from '@/lib/auth/refresh';
 
-export function proxy(request: NextRequest) {
-  return refreshSessionCookies(request);
+export async function proxy(request: NextRequest) {
+  // The refresh updates request.cookies, so the gate sees the current session.
+  const response = await refreshSessionCookies(request);
+  return gate(request) ?? response;
 }
 
 export const config = {

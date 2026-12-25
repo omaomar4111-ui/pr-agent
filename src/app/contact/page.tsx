@@ -4,7 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "تواصل معنا",
-  description: "تواصل مع فريق المبيعات والاستشارات في PR Agent وابعتلنا استفسارك عن أتمتة مبيعات الشات وخدمة العملاء.",
+  description: "عندك سؤال عن PR Agent أو عايز تشترك في باقة؟ ابعتلنا وهنرد عليك.",
   path: "/contact",
 });
 

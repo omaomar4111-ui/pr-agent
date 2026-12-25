@@ -4,7 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "الأسعار والباقات",
-  description: "باقات PR Agent بنظام جهات الاتصال النشطة والكريديت، مع تجربة مجانية 3 أيام بدون فيزا، ودعم للهجة المصرية وفحص إنستاباي وبوالص الشحن.",
+  description: "أسعار PR Agent: تجربة 3 أيام من غير فيزا، وباقات شهرية وسنوية حسب عدد العملاء والردود.",
   path: "/pricing",
 });
 

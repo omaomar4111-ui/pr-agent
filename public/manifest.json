@@ -1,21 +1,17 @@
 {
-  "name": "CoachPRB - سجل رقمك. غير جسمك",
-  "short_name": "CoachPRB",
-  "description": "المنصة المتكاملة للمدربين والرياضيين. تصميم برامج التمارين والتغذية وفحص التكنيك وحماية المفاصل",
+  "name": "PR Agent",
+  "short_name": "PR Agent",
+  "description": "مساعد آلي بيرد على عملاء محلك من رابط شات واحد.",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#07040D",
-  "theme_color": "#7C3AED",
-  "orientation": "portrait-primary",
+  "theme_color": "#0B0F17",
   "lang": "ar",
   "dir": "rtl",
-  "scope": "/",
   "icons": [
-    {
-      "src": "/pr-logo.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ],
-  "categories": ["fitness", "health", "sports"]
+  "categories": ["business"]
 }

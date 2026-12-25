@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Truck
 } from 'lucide-react';
+import { TONE_KEYS, TONES, type Tone } from '@/lib/ai/tone';
 import { Logo } from '@/components/Logo';
 import { soundFX } from '@/lib/soundFX';
 import { toast } from '@/components/ui/Toast';
@@ -48,7 +49,7 @@ export default function MerchantOnboardingWizard() {
   const [instapayAddress, setInstapayAddress] = useState('');
 
   // Step 3: AI Brand Tone & Rules
-  const [aiTone, setAiTone] = useState<'friendly_egyptian' | 'formal_arabic' | 'luxury_concierge'>('friendly_egyptian');
+  const [aiTone, setAiTone] = useState<Tone>('friendly_egyptian');
 
   // Step 4: Final Connect State
   const [completedProfile, setCompletedProfile] = useState<{ storeName: string; tenantId?: string; industry: string; instapayAddress: string } | null>(null);
@@ -99,9 +100,14 @@ export default function MerchantOnboardingWizard() {
         soundFX.playSuccess();
         setCompletedProfile(data.profile);
         setStep(4);
-        toast('success', 'تم حفظ وتدريب إيجنت متجرك بنجاح!');
+        toast('success', 'اتحفظت بيانات متجرك');
       } else {
-        toast('error', data.error || 'تعذر حفظ البيانات');
+        if (res.status === 401) {
+          toast('error', 'لازم تسجل دخول الأول');
+          router.replace('/login');
+          return;
+        }
+        toast('error', res.status === 400 ? 'راجع البيانات، فيه حاجة ناقصة أو مش مظبوطة' : 'معرفناش نحفظ، جرب تاني');
       }
     } catch (e) {
       toast('error', 'حدث خطأ أثناء الاتصال بالخادم');
@@ -115,10 +121,10 @@ export default function MerchantOnboardingWizard() {
       
       {/* Header */}
       <header className="max-w-4xl w-full mx-auto flex items-center justify-between pb-8 border-b border-white/5">
-        <Logo size="md" />
+        <Logo size="sm" />
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-400">إعداد المتجر والإيجنت:</span>
-          <span className="px-3 py-1 rounded-full bg-purple-600/20 border border-purple-500/30 text-purple-300 font-mono text-xs font-bold">
+          <span className="hidden sm:inline text-xs text-gray-400">إعداد المتجر:</span>
+          <span className="px-3 py-1 rounded-full bg-purple-600/20 border border-purple-500/30 text-purple-300 text-xs font-bold whitespace-nowrap">
             الخطوة {step} من 4
           </span>
         </div>
@@ -133,8 +139,8 @@ export default function MerchantOnboardingWizard() {
           {[
             { num: 1, title: 'هوية المتجر والمجال' },
             { num: 2, title: 'الشحن وطرق الدفع' },
-            { num: 3, title: 'شخصية الـ AI والسياسات' },
-            { num: 4, title: 'ربط القنوات والتشغيل' }
+            { num: 3, title: 'أسلوب الكلام' },
+            { num: 4, title: 'جاهز' }
           ].map((s) => (
             <div key={s.num} className="flex flex-col items-center gap-1.5 bg-[#07040D] px-2">
               <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
@@ -162,7 +168,7 @@ export default function MerchantOnboardingWizard() {
               <div className="space-y-2">
                 <span className="text-xs font-bold text-emerald-400 tracking-wide uppercase">✦ البداية السريعة</span>
                 <h2 className="text-2xl sm:text-3xl font-black text-white">عرّفنا على متجرك ومجالك</h2>
-                <p className="text-sm text-gray-400">الإيجنت الذكي هيتم تدريبه على مصطلحات مجالك وطبيعة منتجاتك فوراً.</p>
+                <p className="text-sm text-gray-400">المساعد هيرد على عملائك حسب مجالك.</p>
               </div>
 
               <div className="space-y-4 pt-2">
@@ -173,7 +179,7 @@ export default function MerchantOnboardingWizard() {
                     required
                     value={storeName}
                     onChange={(e) => setStoreName(e.target.value)}
-                    placeholder="مثال: NOIR Apparel أو رويال فاشون"
+                    placeholder="مثال: مطعم البيت، عيادة النور"
                     className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white focus:outline-none focus:border-purple-500 transition-all"
                   />
                 </div>
@@ -222,7 +228,7 @@ export default function MerchantOnboardingWizard() {
               <div className="space-y-2">
                 <span className="text-xs font-bold text-emerald-400 tracking-wide uppercase">✦ القواعد المالية واللوجستية</span>
                 <h2 className="text-2xl sm:text-3xl font-black text-white">كيف تستلم أموالك وتشحن بضاعتك؟</h2>
-                <p className="text-sm text-gray-400">الإيجنت هيعتمد هذه الأسعار مباشرة عند الرد على الزبائن.</p>
+                <p className="text-sm text-gray-400">المساعد هيقول الكلام ده لعملائك، وتقدر تغيره بعدين من الإعدادات.</p>
               </div>
 
               <div className="space-y-5 pt-2">
@@ -230,7 +236,7 @@ export default function MerchantOnboardingWizard() {
                   <label className="text-xs font-bold text-gray-300 block mb-2">طرق الدفع المدعومة في متجرك</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {[
-                      { id: 'instapay', label: 'إنستاباي (فحص آلي)', badge: 'Vision OCR' },
+                      { id: 'instapay', label: 'إنستاباي', badge: 'تحويل' },
                       { id: 'cod', label: 'الدفع عند الاستلام (COD)', badge: 'شائع' },
                       { id: 'vodafone_cash', label: 'فودافون كاش ومحافظ', badge: 'كاش' }
                     ].map((pm) => (
@@ -262,7 +268,7 @@ export default function MerchantOnboardingWizard() {
                       className="w-full h-11 rounded-xl bg-black/50 border border-emerald-500/40 px-4 text-sm text-white focus:outline-none font-mono"
                     />
                     <span className="text-[11px] text-gray-400 block">
-                      💡 سيقوم الإيجنت بإرساله للعميل تلقائياً وفحص السكرين شوت ومطابقة رقم العملية.
+                      المساعد هيقوله للعميل لما يسأل عن الدفع. راجع التحويل بنفسك قبل ما تأكد الطلب.
                     </span>
                   </div>
                 )}
@@ -292,7 +298,7 @@ export default function MerchantOnboardingWizard() {
                   type="submit"
                   className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm transition-all shadow-[0_0_20px_rgba(139,92,246,0.4)] flex items-center gap-2"
                 >
-                  <span>التالي: سياسات ونبرة الـ AI</span>
+                  <span>التالي: أسلوب الكلام</span>
                   <ArrowLeft size={16} />
                 </button>
               </div>
@@ -303,25 +309,21 @@ export default function MerchantOnboardingWizard() {
           {step === 3 && (
             <form onSubmit={handleNextStep} className="space-y-6 animate-fade-in">
               <div className="space-y-2">
-                <span className="text-xs font-bold text-emerald-400 tracking-wide uppercase">✦ ذكاء البراند المخصص</span>
-                <h2 className="text-2xl sm:text-3xl font-black text-white">كيف يتحدث الإيجنت مع زبائنك؟</h2>
-                <p className="text-sm text-gray-400">حدد نبرة الرد التي سيلتزم بها المساعد 100%.</p>
+                <span className="text-xs font-bold text-emerald-400 tracking-wide uppercase">✦ أسلوب الكلام</span>
+                <h2 className="text-2xl sm:text-3xl font-black text-white">المساعد يكلم عملاءك إزاي؟</h2>
+                <p className="text-sm text-gray-400">اختار أسلوب الكلام. تقدر تغيره بعدين من الإعدادات.</p>
               </div>
 
               <div className="space-y-5 pt-2">
                 <div>
                   <label className="text-xs font-bold text-gray-300 block mb-2">نبرة الحديث (Tone of Voice)</label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      { id: 'friendly_egyptian', label: 'عامية مصرية ودودة وسريعة', desc: 'مناسبة للملابس والترندات والشباب 👕' },
-                      { id: 'formal_arabic', label: 'عربية فصحى مهنية', desc: 'مناسبة للمنتجات الطبية والتقنية 💼' },
-                      { id: 'luxury_concierge', label: 'أسلوب راقي وVIP', desc: 'مناسبة للبراندات الفاخرة والعطور 💎' }
-                    ].map((tone) => (
+                    {TONE_KEYS.map((id) => ({ id, label: TONES[id].label, desc: TONES[id].hint })).map((tone) => (
                       <button
                         key={tone.id}
                         type="button"
                         onClick={() => {
-                          setAiTone(tone.id as typeof aiTone);
+                          setAiTone(tone.id);
                           soundFX.playPop();
                         }}
                         className={`p-4 rounded-xl border text-right transition-all flex flex-col justify-between ${
@@ -356,7 +358,7 @@ export default function MerchantOnboardingWizard() {
                   ) : (
                     <Sparkles size={16} />
                   )}
-                  <span>حفظ وتوليد الإيجنت المتخصص</span>
+                  <span>حفظ</span>
                 </button>
               </div>
             </form>
@@ -371,47 +373,34 @@ export default function MerchantOnboardingWizard() {
 
               <div className="space-y-2 max-w-lg mx-auto">
                 <h2 className="text-2xl sm:text-3xl font-black text-white">
-                  مبروك! إيجنت <span className="text-emerald-400">{completedProfile.storeName}</span> جاهز للعمل 🚀
+                  مبروك! مساعد <span className="text-emerald-400">{completedProfile.storeName}</span> جاهز
                 </h2>
                 <p className="text-xs text-gray-300 leading-relaxed">
-                  تم حفظ بيانات مجالك وقواعد الشحن والدفع وتدريب الإيجنت بنجاح. الخطوة الأخيرة هي ربط رقم الواتساب أو صفحة إنستجرام ليبدأ الرد فوراً.
-                </p>
-              </div>
-
-              {/* Anti-Ban Shield Badge Notice */}
-              <div className="p-3.5 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 text-right text-xs space-y-1 max-w-md mx-auto">
-                <div className="flex items-center gap-2 text-emerald-400 font-bold">
-                  <ShieldCheck size={16} />
-                  <span>درع الحماية ضد الحظر (Meta & WhatsApp Anti-Ban Shield) مُفعّل</span>
-                </div>
-                <p className="text-[11px] text-gray-300 leading-relaxed">
-                  يتم محاكاة سرعة الكتابة البشرية (Typing Jitter)، وتوزيع الرسائل تدريجياً، مع احترام نافذة الـ 24 ساعة الرسمية لتفادي أي حظر للأرقام.
+                  ضيف منتجاتك أو خدماتك بأسعارها، وبعدين ابعت رابط الشات لعملائك. هتلاقي الرابط في صفحة القنوات.
                 </p>
               </div>
 
               {/* Profile Summary Card */}
               <div className="p-4 rounded-2xl bg-black/40 border border-white/10 text-right text-xs space-y-2 max-w-md mx-auto">
                 <div className="flex justify-between border-b border-white/5 pb-2">
-                  <span className="text-gray-400">كود المستأجر (Tenant ID):</span>
-                  <span className="font-mono text-purple-300 font-bold">{completedProfile.tenantId || ''}</span>
-                </div>
-                <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-400">مجال المتجر:</span>
                   <span className="text-white font-medium">{INDUSTRY_PACKS[industry].label}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">حساب إنستاباي المعتمد:</span>
-                  <span className="font-mono text-emerald-400 font-bold">{completedProfile.instapayAddress}</span>
-                </div>
+                {completedProfile.instapayAddress && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-gray-400">حساب إنستاباي:</span>
+                    <span className="font-mono text-emerald-400 font-bold break-all">{completedProfile.instapayAddress}</span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
                 <Link
-                  href="/channels"
-                  className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-black font-extrabold text-sm transition-all shadow-[0_0_25px_rgba(16,185,129,0.4)] flex items-center gap-2"
+                  href="/catalog"
+                  className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-black font-extrabold text-sm flex items-center gap-2"
                 >
-                  <QrCode size={18} />
-                  <span>ربط الواتساب الآن (Scan QR)</span>
+                  <span>ضيف منتجاتك وأسعارك</span>
+                  <ArrowLeft size={16} />
                 </Link>
                 <Link
                   href="/inbox"
@@ -429,7 +418,7 @@ export default function MerchantOnboardingWizard() {
 
       {/* Footer */}
       <footer className="text-center text-xs text-gray-500 pt-8">
-        PR Agent Enterprise · تشفير بيانات كامل متوافق مع معايير الأمان المصرفية وحماية الخصوصية.
+        PR Agent
       </footer>
     </div>
   );

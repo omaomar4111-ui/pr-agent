@@ -4,17 +4,18 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Inbox, LayoutDashboard, Package, Settings, Share2 } from "lucide-react";
+import { isMerchantPage } from "@/lib/merchantPages";
 import { soundFX } from "@/lib/soundFX";
 
 export function MobileBottomBar() {
   const pathname = usePathname();
 
-  if (["/", "/login", "/pricing", "/about"].includes(pathname) || pathname.startsWith("/c/")) return null;
+  if (!isMerchantPage(pathname)) return null;
 
   const navItems = [
     { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
     { href: "/inbox", label: "الرسائل", icon: Inbox },
-    { href: "/catalog", label: "الكتالوج", icon: Package },
+    { href: "/catalog", label: "المنتجات", icon: Package },
     { href: "/channels", label: "القنوات", icon: Share2 },
     { href: "/settings", label: "الإعدادات", icon: Settings },
   ];

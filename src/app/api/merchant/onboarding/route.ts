@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { composeRules, isTone } from '@/lib/ai/tone';
 import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
+
+/** What the assistant tells customers for each payment choice. */
+const PAYMENT_LABELS: Record<string, string> = { instapay: 'إنستاباي', cod: 'كاش عند الاستلام', vodafone_cash: 'فودافون كاش والمحافظ' };
 
 export interface MerchantOnboardingPayload {
   storeName: string;
@@ -43,9 +47,9 @@ export async function POST(req: NextRequest) {
 
     if (b.defaultShippingCost != null && !(Number(b.defaultShippingCost) >= 0 && Number(b.defaultShippingCost) < 100_000)) return invalidRequest();
 
-    const tone = b.aiTone ?? 'friendly_egyptian';
-    const methods = Array.isArray(b.paymentMethods) ? b.paymentMethods : [];
-    const rules = `نبرة الرد: ${tone}`;
+    const tone = isTone(b.aiTone) ? b.aiTone : 'friendly_egyptian';
+    const methods = Array.isArray(b.paymentMethods) ? b.paymentMethods.filter((m) => Object.hasOwn(PAYMENT_LABELS, m)).map((m) => PAYMENT_LABELS[m]) : [];
+    const rules = composeRules(tone, '');
     const shippingPolicy =
       b.defaultShippingCost != null ? `تكلفة الشحن الافتراضية: ${Number(b.defaultShippingCost)} ج.م` : null;
     const paymentPolicy = [methods.length ? `طرق الدفع: ${methods.join('، ')}` : '', b.instapayAddress ? `إنستاباي: ${b.instapayAddress}` : '']

@@ -21,6 +21,20 @@ async function findConnection(tenantId: string) {
   return data;
 }
 
+/** The store's web connection row, created when missing. */
+export async function ensureWebConnection(tenantId: string) {
+  const existing = await findConnection(tenantId);
+  if (existing) return existing;
+  const created = await supabaseAdmin.from('channel_connections').upsert(
+    { tenant_id: tenantId, provider: 'web', external_id: tenantId, credentials_enc: encryptSecret('{}'), status: 'active' },
+    { onConflict: 'provider,external_id', ignoreDuplicates: true },
+  );
+  if (created.error) throw new Error('web connection create failed');
+  const conn = await findConnection(tenantId);
+  if (!conn) throw new Error('web connection missing');
+  return conn;
+}
+
 /**
  * Slug -> the store's web connection row (created on first use, external_id = tenant id).
  * Returns null for an unknown slug or a disconnected web channel. Reads only the store name.
@@ -31,15 +45,7 @@ export async function resolveWebStore(slug: string): Promise<WebStore | null> {
   if (tenant.error) throw new Error('store lookup failed');
   if (!tenant.data) return null;
 
-  let conn = await findConnection(tenant.data.id);
-  if (!conn) {
-    const created = await supabaseAdmin.from('channel_connections').upsert(
-      { tenant_id: tenant.data.id, provider: 'web', external_id: tenant.data.id, credentials_enc: encryptSecret('{}'), status: 'active' },
-      { onConflict: 'provider,external_id', ignoreDuplicates: true },
-    );
-    if (created.error) throw new Error('web connection create failed');
-    conn = await findConnection(tenant.data.id);
-  }
-  if (!conn || conn.status !== 'active') return null;
+  const conn = await ensureWebConnection(tenant.data.id);
+  if (conn.status !== 'active') return null;
   return { tenantId: conn.tenant_id, name: tenant.data.name, connectionId: conn.id, externalId: conn.external_id };
 }

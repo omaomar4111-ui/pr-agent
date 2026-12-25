@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { sweepOutbox } from '@/lib/outbox/sweep';
 import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
 
 const STATUS_OUT: Record<string, 'open' | 'pending' | 'resolved'> = {
@@ -25,6 +26,7 @@ export async function GET() {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
+    sweepOutbox();
 
     const { data, error } = await supabaseAdmin
       .from('conversations')

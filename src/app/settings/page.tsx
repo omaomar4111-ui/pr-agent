@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Save, User, Users } from "lucide-react";
+import { Bot, LogOut, Save, User, Users } from "lucide-react";
+import { AssistantSettings } from "@/components/settings/AssistantSettings";
 import { toast } from "@/components/ui/Toast";
 
-type TabType = "profile" | "team";
+type TabType = "assistant" | "profile" | "team";
 
 interface TeamMember {
   id: string;
@@ -19,7 +20,7 @@ const STATUS_LABEL: Record<TeamMember["status"], string> = { active: "نشط", p
 const inputClass = "w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition disabled:opacity-60";
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<TabType>("profile");
+  const [activeTab, setActiveTab] = useState<TabType>("assistant");
   const [profile, setProfile] = useState<{ name: string; phone: string; email: string } | null>(null);
   const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -56,13 +57,24 @@ export default function SettingsPage() {
     }
   };
 
+  const logout = async () => {
+    try {
+      const r = await fetch("/api/auth/logout", { method: "POST" });
+      if (!r.ok) throw new Error("logout_failed");
+      window.location.href = "/login";
+    } catch {
+      toast("error", "معرفناش نخرّجك، جرب تاني");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#07040D] text-white p-6 md:p-10 font-sans pb-24" dir="rtl">
       <div className="max-w-3xl mx-auto">
         <h1 className="text-2xl md:text-3xl font-extrabold mb-6">الإعدادات</h1>
 
-        <div className="flex gap-2 border-b border-white/10 pb-4 mb-6">
+        <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4 mb-6">
           {([
+            { id: "assistant", label: "المساعد", icon: Bot },
             { id: "profile", label: "بيانات المتجر", icon: User },
             { id: "team", label: "فريق العمل", icon: Users },
           ] as const).map(({ id, label, icon: Icon }) => (
@@ -80,6 +92,8 @@ export default function SettingsPage() {
         </div>
 
         {loadError && <p className="text-sm text-red-300 mb-4">مقدرناش نحمّل البيانات، حدّث الصفحة وجرب تاني.</p>}
+
+        {activeTab === "assistant" && <AssistantSettings />}
 
         {activeTab === "profile" && profile && (
           <form onSubmit={save} className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-4">
@@ -127,6 +141,10 @@ export default function SettingsPage() {
             <p className="text-xs text-gray-500">إضافة أعضاء جديدة للفريق هتتفتح قريباً.</p>
           </div>
         )}
+
+        <button onClick={logout} className="mt-8 min-h-11 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-sm text-red-300 flex items-center gap-2">
+          <LogOut size={16} /> تسجيل الخروج
+        </button>
       </div>
     </div>
   );

@@ -23,25 +23,16 @@ export const metadata: Metadata = {
     template: "%s | PR Agent",
   },
   description:
-    "PR Agent: إيجنت ذكاء اصطناعي فاهم اللهجة المصرية والعربية للرد الفوري على تعليقات ورسائل إنستجرام وواتساب، واستخراج الأوردرات وتدقيق إيصالات إنستاباي.",
+    "مساعد آلي بيرد على عملاء محلك بالعامية المصرية من رابط شات واحد، بأسعارك انت، ويحوّل المحادثة ليك وقت اللزوم.",
   applicationName: "PR Agent",
-  keywords: [
-    "PR Agent",
-    "خدمة عملاء ذكاء اصطناعي",
-    "أتمتة إنستجرام",
-    "بوت واتساب",
-    "فحص إنستاباي",
-    "تجارة إلكترونية مصر",
-    "Comment to DM"
-  ],
   authors: [{ name: "PR Agent Team" }],
   creator: "PR Agent",
   publisher: "PR Agent",
   metadataBase: new URL(getSiteUrl()),
   openGraph: {
-    title: "PR Agent | أتمتة مبيعات الشات وخدمة العملاء بالذكاء الاصطناعي",
+    title: "PR Agent | مساعد بيرد على عملائك",
     description:
-      "حوّل كل تعليق ورسالة لأوردر فوري مع أسطول إيجنتس ذكي وفحص إيصالات إنستاباي آلياً.",
+    "مساعد آلي بيرد على عملاء محلك بالعامية المصرية من رابط شات واحد، بأسعارك انت، ويحوّل المحادثة ليك وقت اللزوم.",
     url: "/",
     siteName: "PR Agent",
     locale: "ar_EG",
@@ -49,9 +40,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "PR Agent | أتمتة مبيعات الشات والتجارة الإلكترونية",
+    title: "PR Agent | مساعد بيرد على عملائك",
     description:
-      "المنصة الأولى لأتمتة خدمة عملاء التجارة الاجتماعية في مصر والشرق الأوسط.",
+    "مساعد آلي بيرد على عملاء محلك بالعامية المصرية من رابط شات واحد، بأسعارك انت، ويحوّل المحادثة ليك وقت اللزوم.",
   },
   manifest: "/manifest.json",
   icons: {
@@ -76,8 +67,6 @@ export const viewport: Viewport = {
   themeColor: "#0B0F17",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({

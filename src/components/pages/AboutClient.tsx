@@ -19,43 +19,17 @@ export default function AboutClient() {
         <div className="flex items-center gap-6 text-[14px]">
           <Link href="/pricing" className="text-[#9a9a9a] hover:text-white transition-colors">الأسعار</Link>
           <Link href="/contact" className="text-[#9a9a9a] hover:text-white transition-colors">تواصل معنا</Link>
-          <Link href="/inbox" className="bg-[#8052ff] text-white px-5 py-2 rounded-[24px]">دخول المنصة</Link>
+          <Link href="/login" className="bg-[#8052ff] text-white px-5 py-2 rounded-[24px]">دخول المنصة</Link>
         </div>
       </header>
 
       {/* Content */}
       <main className="max-w-[800px] mx-auto px-6 py-20 text-right space-y-12">
-        <div>
-          <span className="text-[#ffb829] text-[13px] font-semibold tracking-wider uppercase block mb-3">
-            ✦ عن المنصة ورؤيتنا
-          </span>
-          <h1 className="text-[44px] font-normal tracking-tight text-white leading-tight">
-            بناء القوة العاملة الذكية للتجارة الإلكترونية في الشرق الأوسط
-          </h1>
-        </div>
-
-        <div className="space-y-6 text-[17px] font-extralight text-[#bdbdbd] leading-relaxed">
-          <p>
-            تأسست <strong>PR Agent</strong> لتغيير قواعد اللعبة في التجارة الاجتماعية (Social Commerce). نعلم حجم المعاناة التي يواجهها أصحاب المتاجر في الرد اليدوي على آلاف تعليقات إنستجرام، وتأخير الرد في واتساب، ومخاطر الاحتيال في إيصالات التحويل البنكي وإنستاباي.
-          </p>
-          <p>
-            بدلاً من بناء روبوتات محادثة تقليدية ومملة، ابتكرنا <strong>أسطولاً مستقلاً من 10 إيجنتس أذكياء</strong>، يتحدثون باللهجة المصرية الحية، ويحللون الصور والإيصالات بالرؤية البصرية، ويردون في أجزاء من الثانية لضمان ألا تضيع أي فرصة بيع.
-          </p>
-        </div>
-
-        <div className="pt-8 border-t border-[#171717] grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-          <div className="p-6 rounded-[20px] bg-[#070707] border border-[#1a1a1a]">
-            <span className="text-[32px] font-normal text-[#8052ff] block">3 ثوانٍ</span>
-            <span className="text-[13px] text-[#9a9a9a] font-extralight mt-1 block">متوسط زمن الرد على التعليقات</span>
-          </div>
-          <div className="p-6 rounded-[20px] bg-[#070707] border border-[#1a1a1a]">
-            <span className="text-[32px] font-normal text-[#15846e] block">99.4%</span>
-            <span className="text-[13px] text-[#9a9a9a] font-extralight mt-1 block">دقة فحص تحويلات إنستاباي</span>
-          </div>
-          <div className="p-6 rounded-[20px] bg-[#070707] border border-[#1a1a1a]">
-            <span className="text-[32px] font-normal text-[#ffb829] block">0$</span>
-            <span className="text-[13px] text-[#9a9a9a] font-extralight mt-1 block">تكلفة الـ API مع الـ Router الذكي</span>
-          </div>
+        <h1 className="text-[36px] md:text-[44px] font-normal tracking-tight leading-tight">عن PR Agent</h1>
+        <div className="space-y-6 text-[17px] text-[#bdbdbd] leading-relaxed">
+          <p>PR Agent مساعد آلي بيرد على عملاء المحلات والشركات الصغيرة في مصر، بالعامية، ومن غير ما صاحب المحل يفضل ماسك الموبايل.</p>
+          <p>التاجر بيكتب منتجاته أو خدماته بأسعارها، وياخد رابط شات يبعته لعملائه. المساعد بيرد من المعلومات دي، ويجمع بيانات العميل، ويسلّم المحادثة لموظف لما ما يعرفش.</p>
+          <p>المساعد بيقول للعميل إنه رد آلي. وتأكيد الطلب أو الحجز بيفضل في إيد صاحب المحل.</p>
         </div>
       </main>
     </div>

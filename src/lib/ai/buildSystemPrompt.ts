@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { parseRules, TONES } from '@/lib/ai/tone';
 import { INDUSTRY_PACKS, resolveIndustry } from '@/lib/ai/industryPacks';
 
 interface SettingsRow {
@@ -14,6 +15,7 @@ interface ProductRow {
   in_stock?: boolean | null;
   sizes?: unknown;
   colors?: unknown;
+  description?: string | null;
 }
 
 const list = (v: unknown): string =>
@@ -25,6 +27,7 @@ function productLine(p: ProductRow): string {
   const colors = list(p.colors);
   if (sizes) parts.push(`المقاسات: ${sizes}`);
   if (colors) parts.push(`الألوان: ${colors}`);
+  if (p.description) parts.push(`تفاصيل: ${p.description.replace(/\s+/g, ' ').slice(0, 300)}`);
   return parts.join(' | ');
 }
 
@@ -32,15 +35,16 @@ function productLine(p: ProductRow): string {
 export async function buildSystemPrompt(tenantId: string): Promise<string> {
   const [settingsRes, productsRes] = await Promise.all([
     supabaseAdmin.from('tenant_settings').select('industry, rules, shipping_policy, payment_policy').eq('tenant_id', tenantId).maybeSingle(),
-    supabaseAdmin.from('products').select('name, price, in_stock, sizes, colors').eq('tenant_id', tenantId),
+    supabaseAdmin.from('products').select('name, price, in_stock, sizes, colors, description').eq('tenant_id', tenantId),
   ]);
   const s = (settingsRes.data ?? {}) as SettingsRow;
   const products = ((productsRes.data ?? []) as ProductRow[]);
 
   const key = resolveIndustry(s.industry);
   const pack = INDUSTRY_PACKS[key];
+  const { tone, instructions } = parseRules(s.rules);
   const lines: string[] = [
-    `أنت ${pack.role}. رد بالعامية المصرية بشكل مختصر ومهذب.`,
+    `أنت ${pack.role}. ${TONES[tone].style}، مختصر ومهذب.`,
     'في أول رد، ولو حد سألك، وضّح إن ده رد آلي (مساعد آلي) مش موظف.',
     `هدفك: ${pack.goal}\nاجمع البيانات دي، سؤال أو اتنين في المرة: ${pack.collect.join('؛ ')}.\n` +
       'لما البيانات تكمل لخّصها للعميل واسأله يأكد. متقولش إن الحجز أو الطلب اتأكد. بعد ما يأكد اكتب فقط: [HANDOVER] عشان الفريق يكمل.',
@@ -48,7 +52,7 @@ export async function buildSystemPrompt(tenantId: string): Promise<string> {
   if (s.industry) {
     lines.push(`مجال المتجر: ${key === 'general' && s.industry !== 'general' ? s.industry : pack.label}`);
   }
-  if (s.rules) lines.push(`قواعد التاجر:\n${s.rules}`);
+  if (instructions) lines.push(`قواعد التاجر:\n${instructions}`);
 
   if (products.length) {
     lines.push(`${pack.listTitle} (هذه القائمة هي المصدر الوحيد للأسعار):\n${products.map(productLine).join('\n')}`);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, isUuid, readJson } from '@/lib/apiAuth';
 
 export interface ProductItem {
   id: string;
@@ -35,6 +35,28 @@ const toItem = (r: Row): ProductItem => ({
   description: r.description || '',
 });
 
+const notFound = () => NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
+
+const words = (v: unknown): string[] | null => {
+  const list = Array.isArray(v) ? v : v == null || v === '' ? [] : [v];
+  if (list.length > 50 || list.some((x) => typeof x !== 'string' || x.length > 100)) return null;
+  return list.map((x) => (x as string).trim()).filter(Boolean);
+};
+
+/** Column values for a product sent by the merchant, or null when something is not valid. */
+function parseProduct(body: Record<string, unknown>) {
+  const name = cleanText(body.name, 200);
+  const price = Number(body.price);
+  const description = body.description ?? '';
+  const category = body.category ? cleanText(body.category, 100) : 'عام';
+  const sizes = words(body.sizes);
+  const colors = words(body.colors);
+  // price is numeric(10,2) in the database
+  if (!name || !(price > 0 && price < 100_000_000) || !category || !sizes || !colors
+    || typeof description !== 'string' || description.length > 5000) return null;
+  return { name, price, category, sizes, colors, description, in_stock: body.inStock !== false };
+}
+
 export async function GET() {
   try {
     const ctx = await sessionTenant();
@@ -59,28 +81,56 @@ export async function POST(request: Request) {
 
     const body = await readJson(request);
     if (!body) return invalidRequest();
-    const { category, sizes = [], colors = [], description = '' } = body;
-    const name = cleanText(body.name, 200);
-    const price = Number(body.price);
-    // numeric(10,2) in the database
-    if (!name || !(price > 0 && price < 100_000_000) || typeof description !== 'string' || description.length > 5000
-      || (category && !cleanText(category, 100))) return invalidRequest();
+    const fields = parseProduct(body);
+    if (!fields) return invalidRequest();
     const { data, error } = await supabaseAdmin
       .from('products')
       .insert({
         tenant_id: ctx.tenantId,
-        name,
-        price,
-        category: category || 'عام',
-        sizes: Array.isArray(sizes) ? sizes : [sizes],
-        colors: Array.isArray(colors) ? colors : [colors],
-        description,
-        in_stock: true,
+        ...fields,
       })
       .select('id, name, price, category, in_stock, sizes, colors, description')
       .single();
     if (error || !data) return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });
     return NextResponse.json({ success: true, product: toItem(data as Row) });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
+    const body = await readJson(request);
+    const fields = body && parseProduct(body);
+    if (!body || !fields || !isUuid(body.id)) return invalidRequest();
+    const { data, error } = await supabaseAdmin
+      .from('products')
+      .update(fields)
+      .eq('id', body.id)
+      .eq('tenant_id', ctx.tenantId)
+      .select('id, name, price, category, in_stock, sizes, colors, description')
+      .maybeSingle();
+    if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
+    return data ? NextResponse.json({ success: true, product: toItem(data as Row) }) : notFound();
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const ctx = await sessionTenant();
+    if (!ctx) return unauthorized();
+    if (ctx.role === 'viewer') return forbidden();
+    const id = new URL(request.url).searchParams.get('id');
+    if (!isUuid(id)) return invalidRequest();
+    const { data, error } = await supabaseAdmin
+      .from('products').delete().eq('id', id).eq('tenant_id', ctx.tenantId).select('id').maybeSingle();
+    if (error) return NextResponse.json({ success: false, error: 'delete_failed' }, { status: 500 });
+    return data ? NextResponse.json({ success: true }) : notFound();
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }

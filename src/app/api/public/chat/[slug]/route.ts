@@ -3,6 +3,7 @@ import { after, NextResponse } from 'next/server';
 import { rateLimit, type RateLimitOptions } from '@/lib/rateLimit';
 import { processInbound } from '@/lib/inbound/processInbound';
 import { drainOutbox } from '@/lib/outbox/drain';
+import { sweepOutbox } from '@/lib/outbox/sweep';
 import { logError } from '@/lib/observability/logger';
 import { resolveWebStore } from '@/lib/web/store';
 import { findVisitor, listVisitorMessages } from '@/lib/web/messages';
@@ -40,6 +41,7 @@ export async function GET(req: Request, { params }: Ctx) {
       const issued = createVisitorToken(store.connectionId);
       return json({ store: { name: store.name }, messages: [] }, 200, visitorCookie(slug, issued.token));
     }
+    sweepOutbox();
     const raw = new URL(req.url).searchParams.get('after');
     const cursor = raw ? new Date(raw) : null;
     const messages = await listVisitorMessages(store.tenantId, visitorId, cursor && !Number.isNaN(cursor.getTime()) ? cursor : null);
