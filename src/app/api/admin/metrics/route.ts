@@ -2,8 +2,6 @@ import { supabaseAdmin } from '@/lib/supabaseClient';
 import { getSessionUser, isPlatformOwnerEmail } from '@/lib/admin/platformOwner';
 import { createAdminMetricsHandlers, type MetricsInput } from '@/lib/admin/metricsApi';
 
-export const dynamic = 'force-dynamic';
-
 const LIMIT = 50000;
 
 const handlers = createAdminMetricsHandlers({
