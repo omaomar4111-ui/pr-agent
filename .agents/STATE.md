@@ -9,7 +9,6 @@ M0 done: T05,T06,T07,T08,T10,T11 · M1 done: T01-T09,T12 (T10 blocked on Meta/Om
 ## Current focus
 M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 
-
 ## OMAR DECISIONS 2026-12-22 (live, go-live mode)
 - Goal: real launch, first paying merchant ASAP. No demo/simulated flows.
 - Payment: InstaPay transfer; merchant uploads transfer screenshot on the page; owner verifies in the panel (#22 fits). Online gateway only after first customer.
@@ -36,15 +35,8 @@ RUN LOCK: none
 
 ## Open PRs
 #22 closed. #35 M4-T02 MERGED 2026-12-25 (owner metrics at /admin/metrics).
-#26 M3-T01 MERGED 2026-12-24 (dev app_errors applied by Omar, verified RLS on).
-#28 M3-T06 MERGED 19:20Z (squash, all gates green).
-#29 M3-T03 MERGED 19:20Z (300 sent, 0 dup, 0 lost, p95 3.7s simulated). Gemini free-tier limits still to verify.
-#27 M3-T05 MERGED 16:20Z (squash, all gates green).
 
 
-#30 M4-T03/T03b MERGED 12-23 18:2xZ (squash; real insert check on dev passed via rollback DO block; all gates green). Support form stores to support_messages; Telegram forward needs env.
-
-#31 M5-T02 SEO MERGED 22:16Z (CI, Vercel, clean all green). Set NEXT_PUBLIC_SITE_URL in Vercel (Omar).
 
 Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Omar account), InstaPay screenshot upload task check.
 
