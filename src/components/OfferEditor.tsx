@@ -20,6 +20,9 @@ const PLAIN_QUESTIONS: Question[] = [
   { q: 'حاجة مهمة العميل لازم يعرفها؟', options: [] },
 ];
 
+/** «S، M,L» as the list it stands for. */
+export const splitList = (v: string): string[] => v.split(/[،,]/).map((x) => x.trim()).filter(Boolean);
+
 async function ask<T>(body: Record<string, unknown>): Promise<T | null> {
   try {
     const r = await fetch('/api/catalog/assist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -48,6 +51,10 @@ export function OfferEditor({ offer, onClose, onSaved }: { offer: Offer | null; 
   const [writing, setWriting] = useState(false);
   const [inStock, setInStock] = useState(offer?.inStock ?? true);
   const [saving, setSaving] = useState(false);
+  // Only products that already have sizes or colors keep them.
+  const variants = !!(offer?.sizes.length || offer?.colors.length);
+  const [sizes, setSizes] = useState(offer?.sizes.join('، ') ?? '');
+  const [colors, setColors] = useState(offer?.colors.join('، ') ?? '');
 
   // What this trade usually sells, once per opening.
   useEffect(() => {
@@ -103,7 +110,8 @@ export function OfferEditor({ offer, onClose, onSaved }: { offer: Offer | null; 
   };
 
   const dirty = name.trim() !== (offer?.name ?? '') || description !== (offer?.description ?? '')
-    || price !== (offer && offer.price > 0 ? String(offer.price) : '') || JSON.stringify(answers) !== JSON.stringify(offer?.details.answers ?? []);
+    || price !== (offer && offer.price > 0 ? String(offer.price) : '') || JSON.stringify(answers) !== JSON.stringify(offer?.details.answers ?? [])
+    || sizes !== (offer?.sizes.join('، ') ?? '') || colors !== (offer?.colors.join('، ') ?? '');
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +125,8 @@ export function OfferEditor({ offer, onClose, onSaved }: { offer: Offer | null; 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: offer?.id, name: name.trim(), price: unit === 'quote' ? 0 : Number(price), description, inStock,
-          category: offer?.category, sizes: offer?.sizes, colors: offer?.colors, details: { kind, unit, answers },
+          category: offer?.category,
+          sizes: variants ? splitList(sizes) : offer?.sizes, colors: variants ? splitList(colors) : offer?.colors, details: { kind, unit, answers },
         }),
       });
       if (!res.ok) return toast('error', res.status === 400 ? 'راجع البيانات، فيه حاجة مش مظبوطة' : res.status === 403 ? 'حسابك مايقدرش يعدّل المنتجات' : 'معرفناش نحفظ، جرب تاني');
@@ -185,6 +194,19 @@ export function OfferEditor({ offer, onClose, onSaved }: { offer: Offer | null; 
                 </label>
               )}
             </div>
+
+            {variants && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="field-label">
+                  المقاسات
+                  <input value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="مثال: S، M، L" className="field" />
+                </label>
+                <label className="field-label">
+                  الألوان
+                  <input value={colors} onChange={(e) => setColors(e.target.value)} placeholder="مثال: أبيض، أسود" className="field" />
+                </label>
+              </div>
+            )}
 
             <div className="space-y-6 border-t-2 border-ink pt-5">
               <p className="text-muted">اختار اللي ينطبق عليك. اللي مش عارفه سيبه.</p>

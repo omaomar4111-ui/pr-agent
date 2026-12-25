@@ -1,6 +1,7 @@
 import { complete } from '@/lib/ai/complete';
 import { INDUSTRY_PACKS, readIndustry } from '@/lib/ai/industryPacks';
 import { createAssist, type AssistDeps, type TradeProfile } from '@/lib/catalog/assist';
+import { rateLimit } from '@/lib/rateLimit';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 
 const cache: AssistDeps['cache'] = {
@@ -14,6 +15,16 @@ const cache: AssistDeps['cache'] = {
 };
 
 export const assist = createAssist({ llm: complete, cache });
+
+/** Learning a new trade is a paid AI call, so each store gets a few a day. Never throws. */
+export async function learnTrade(req: Request, tenantId: string, trade: string): Promise<void> {
+  try {
+    if (await rateLimit(req, { route: 'catalog.trade', subject: tenantId, max: 10, windowSeconds: 86_400, failMode: 'closed' })) return;
+    await assist.trade(trade);
+  } catch {
+    // The suggestions are learned later, when the catalogue asks for them.
+  }
+}
 
 /** The merchant's trade in words, from their saved settings. */
 export async function tenantTrade(tenantId: string): Promise<string> {

@@ -1,5 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server';
-import { assist } from '@/lib/catalog/store';
+import { learnTrade } from '@/lib/catalog/store';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { industryValue, readIndustry, MAX_CUSTOM_INDUSTRY } from '@/lib/ai/industryPacks';
 import { composeRules, isTone } from '@/lib/ai/tone';
@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
     const { error: nameErr } = await supabaseAdmin.from('tenants').update({ name: storeName }).eq('id', ctx.tenantId);
     if (nameErr) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
 
+    const before = await supabaseAdmin.from('tenant_settings').select('industry').eq('tenant_id', ctx.tenantId).maybeSingle();
     const { error } = await supabaseAdmin.from('tenant_settings').upsert(
       {
         tenant_id: ctx.tenantId,
@@ -78,7 +79,8 @@ export async function POST(req: NextRequest) {
     if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
 
     // Learn a new trade now, so its suggestions are ready when the catalogue opens.
-    if (readIndustry(industry).custom) after(() => assist.trade(readIndustry(industry).custom).catch(() => {}));
+    const trade = readIndustry(industry).custom;
+    if (trade && trade !== readIndustry(before.data?.industry).custom) after(() => learnTrade(req, ctx.tenantId, trade));
     return NextResponse.json({
       success: true,
       tenantId: ctx.tenantId,

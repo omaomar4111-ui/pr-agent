@@ -2,14 +2,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { DELETE, PATCH } from '@/app/api/products/route';
+import { POST as onboard } from '@/app/api/merchant/onboarding/route';
 import { GET as getAssistant, PATCH as patchAssistant } from '@/app/api/settings/assistant/route';
 import { composeRules, parseRules } from '@/lib/ai/tone';
 import { gate } from '@/lib/auth/gate';
 import { ACCESS_COOKIE, REFRESH_COOKIE } from '@/lib/auth/session';
 
-const h = vi.hoisted(() => ({ calls: [] as any[], role: 'owner', rows: {} as Record<string, any> }));
+const h = vi.hoisted(() => ({ calls: [] as any[], role: 'owner', rows: {} as Record<string, any>, later: [] as (() => unknown)[], learn: vi.fn() }));
+vi.mock('@/lib/catalog/store', () => ({ learnTrade: h.learn }));
 vi.mock('@/lib/auth/requireTenant', () => ({ requireTenant: async () => ({ tenantId: 't1', role: h.role, email: 'a@example.com' }) }));
-vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: () => {} }));
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (f: () => unknown) => { h.later.push(f); } }));
 vi.mock('@/lib/web/store', () => ({ ensureWebConnection: async () => ({ id: 'c1' }) }));
 vi.mock('@/lib/supabaseClient', () => ({
   isSupabaseConfigured: () => true,
@@ -34,7 +36,7 @@ vi.mock('@/lib/supabaseClient', () => ({
 
 const ID = '3f2b8c1e-1111-4222-8333-944445555666';
 const req = (body: unknown, url = 'http://localhost/x') => new Request(url, { method: 'POST', body: JSON.stringify(body) }) as any;
-beforeEach(() => { h.calls.length = 0; h.role = 'owner'; h.rows = {}; });
+beforeEach(() => { h.calls.length = 0; h.role = 'owner'; h.rows = {}; h.later.length = 0; h.learn.mockReset(); });
 
 describe('editing a product', () => {
   it("changes only the merchant's own product", async () => {
@@ -46,6 +48,11 @@ describe('editing a product', () => {
   it('answers 404 for a product that is not theirs', async () => {
     expect((await PATCH(req({ id: ID, name: 'x', price: 9 }))).status).toBe(404);
     expect((await DELETE(req(null, `http://localhost/x?id=${ID}`))).status).toBe(404);
+  });
+  it('keeps a blank description blank, so the answers stay live', async () => {
+    h.rows.products = { id: ID, name: 'x', price: 9 };
+    await PATCH(req({ id: ID, name: 'x', price: 9, description: ' ', details: { answers: [{ q: 'المدة؟', a: ['ساعة'] }] } }));
+    expect(h.calls[0].v.description).toBe('');
   });
   it('refuses a bad price and a viewer', async () => {
     expect((await PATCH(req({ id: ID, name: 'x', price: -1 }))).status).toBe(400);
@@ -63,7 +70,7 @@ describe('assistant settings', () => {
     const body = { industry: 'gym', tone: 'friendly_egyptian', instructions: '', shippingPolicy: '', paymentPolicy: 'كاش', webChatEnabled: false };
     expect((await patchAssistant(req(body))).status).toBe(200);
     expect(h.calls.find((c) => c.table === 'channel_connections')).toMatchObject({ v: { status: 'disconnected' }, eq: { id: 'c1' } });
-    expect(h.calls.find((c) => c.table === 'tenant_settings').v).toMatchObject({ tenant_id: 't1', payment_policy: 'كاش' });
+    expect(h.calls.find((c) => c.table === 'tenant_settings' && c.op === 'upsert').v).toMatchObject({ tenant_id: 't1', payment_policy: 'كاش' });
   });
   it('refuses an unknown industry or tone', async () => {
     expect((await patchAssistant(req({ industry: 'zzz', tone: 'friendly_egyptian' }))).status).toBe(400);
@@ -72,9 +79,20 @@ describe('assistant settings', () => {
   it('saves and reads back a trade that is not in the list', async () => {
     const body = { industry: 'general', customIndustry: 'محل ورد', tone: 'friendly_egyptian', instructions: '', shippingPolicy: '', paymentPolicy: '' };
     expect((await patchAssistant(req(body))).status).toBe(200);
-    h.rows.tenant_settings = h.calls.find((c) => c.table === 'tenant_settings').v;
+    h.rows.tenant_settings = h.calls.find((c) => c.table === 'tenant_settings' && c.op === 'upsert').v;
     expect((await (await getAssistant()).json()).assistant).toMatchObject({ industry: 'general', customIndustry: 'محل ورد' });
     expect((await patchAssistant(req({ ...body, customIndustry: 'x'.repeat(101) }))).status).toBe(400);
+  });
+  it.each([
+    ['settings', (t: string) => patchAssistant(req({ industry: 'general', customIndustry: t, tone: 'friendly_egyptian' }))],
+    ['onboarding', (t: string) => onboard(req({ storeName: 'محل', industry: 'general', customIndustry: t }))],
+  ])('%s learns a trade only when it changed', async (_n, save) => {
+    h.rows.tenant_settings = { industry: 'محل ورد' };
+    expect((await save('محل ورد')).status).toBe(200);
+    expect(h.later).toHaveLength(0);
+    expect((await save('محل عطور')).status).toBe(200);
+    await Promise.all(h.later.map((f) => f()));
+    expect(h.learn.mock.calls.map((c) => c.slice(1))).toEqual([['t1', 'محل عطور']]);
   });
   it('reads as on before the first visitor', async () => {
     expect((await (await getAssistant()).json()).assistant.webChatEnabled).toBe(true);
