@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, canWrite } from '@/lib/apiAuth';
 import { readTenantSettings } from '@/lib/tenantSettings';
 
 export interface MacroItem {
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
 
     const { macroId, conversationId } = await req.json();
     const macro = (await tenantMacros(ctx.tenantId)).find((m) => m.id === macroId);

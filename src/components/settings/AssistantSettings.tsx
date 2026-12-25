@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { INDUSTRY_KEYS, INDUSTRY_PACKS, MAX_CUSTOM_INDUSTRY, type IndustryKey } from '@/lib/ai/industryPacks';
+import type { IndustryKey } from '@/lib/ai/industryPacks';
 import { TONE_KEYS, TONES, type Tone } from '@/lib/ai/tone';
+import { TradePicker } from '@/components/TradePicker';
 import { toast } from '@/components/ui/Toast';
 
 interface Assistant {
@@ -33,6 +34,7 @@ export function AssistantSettings() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+    if (data.industry === 'general' && !data.customIndustry.trim()) return toast('error', 'اكتب مجالك الأول');
     setSaving(true);
     try {
       const res = await fetch('/api/settings/assistant', {
@@ -59,26 +61,13 @@ export function AssistantSettings() {
           <span className="text-[0.9375rem] text-muted">لو قفلته، العملاء مش هيقدروا يبعتوا رسايل لحد ما تفتحه تاني.</span>
         </span>
       </label>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <label className="field-label">
-          مجالك
-          <select value={data.industry} onChange={(e) => setData({ ...data, industry: e.target.value as IndustryKey })} className="field">
-            {INDUSTRY_KEYS.map((k) => <option key={k} value={k}>{INDUSTRY_PACKS[k].label}</option>)}
-          </select>
-        </label>
+      <TradePicker value={data} onChange={(t) => setData({ ...data, ...t })} />
         <label className="field-label">
           أسلوب الكلام
           <select value={data.tone} onChange={(e) => setData({ ...data, tone: e.target.value as Tone })} className="field">
             {TONE_KEYS.map((k) => <option key={k} value={k}>{TONES[k].label}</option>)}
           </select>
         </label>
-        {data.industry === 'general' && (
-          <label className="field-label sm:col-span-2">
-            محلك بيبيع أو بيقدم إيه؟
-            <input required maxLength={MAX_CUSTOM_INDUSTRY} value={data.customIndustry} onChange={(e) => setData({ ...data, customIndustry: e.target.value })} placeholder="مثال: محل ورد، صيانة تكييفات، مكتب محاسبة" className="field" />
-          </label>
-        )}
-      </div>
       {([
         ['instructions', 'تعليمات للمساعد', 'مثال: مواعيدنا من 10 الصبح لـ 10 بالليل. العنوان: ...'],
         ['shippingPolicy', 'الشحن والتوصيل', 'مثال: التوصيل جوه القاهرة 50 جنيه'],

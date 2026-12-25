@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { AGENTS } from '@/data/agents';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, canWrite } from '@/lib/apiAuth';
 
 export async function PATCH(
   req: NextRequest,
@@ -10,7 +10,7 @@ export async function PATCH(
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
 
     const { id: conversationId } = await params;
     const { agent_id } = await req.json();

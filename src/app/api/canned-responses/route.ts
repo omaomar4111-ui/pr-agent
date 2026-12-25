@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, canWrite } from '@/lib/apiAuth';
 import { readTenantSettings, patchTenantSettings } from '@/lib/tenantSettings';
 
 export interface CannedResponseItem {
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
 
     const { shortCode, content, category = 'عام' } = await req.json();
     if (typeof shortCode !== 'string' || typeof content !== 'string' || !shortCode.trim() || !content.trim()) {

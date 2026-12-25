@@ -56,6 +56,11 @@ export async function signupMerchant(client: SignupClient, rawEmail: unknown, st
   if (!email) throw new Error('signup invalid email');
 
   const userId = await findOrCreateUserId(client, email);
+  // Invited staff join the shop that added them instead of getting an empty shop of their own.
+  const joined = await client.rpc('join_invited_team', { p_user_id: userId, p_email: email });
+  if (joined.error) fail('team join', joined.error);
+  if (typeof joined.data === 'string') return { userId, tenantId: joined.data, created: false };
+
   const { data, error } = await client.rpc('create_tenant_for_user', {
     p_user_id: userId,
     p_name: storeName ?? '',

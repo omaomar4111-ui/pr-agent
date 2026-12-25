@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden, isUuid } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, isUuid, canReview, canWrite } from '@/lib/apiAuth';
 import { drainOutbox } from '@/lib/outbox/drain';
 
 const MAX_TEXT = 4000;
@@ -31,7 +31,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .select('id, message_id, status')
       .eq('conversation_id', id)
       .eq('tenant_id', ctx.tenantId);
-    return NextResponse.json({ success: true, messages: [...(msgs.data ?? [])].reverse(), outbox: ob.data ?? [] });
+    const ids = (msgs.data ?? []).filter((m) => m.sender_type === 'agent').map((m) => m.id);
+    const reviews = ids.length
+      ? await supabaseAdmin.from('reply_reviews').select('message_id, verdict, correction').eq('tenant_id', ctx.tenantId).in('message_id', ids)
+      : { data: [] };
+    return NextResponse.json({ success: true, messages: [...(msgs.data ?? [])].reverse(), outbox: ob.data ?? [], reviews: reviews.data ?? [], canReview: canReview(ctx), canWrite: canWrite(ctx) });
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
@@ -42,7 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
     const { id } = await params;
     if (!isUuid(id)) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
 

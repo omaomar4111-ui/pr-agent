@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { PersonIcon, RobotIcon, SearchIcon, SendIcon } from "@/components/icons";
+import { ReplyReview, type Review } from "@/components/ReplyReview";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase";
 import {
@@ -61,6 +62,8 @@ export default function InboxPage() {
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [messages, setMessages] = useState<Record<string, InboxMessage[]>>({});
+  const [reviews, setReviews] = useState<Record<string, Review>>({});
+  const [may, setMay] = useState({ review: false, write: true });
   const [activeConvId, setActiveConvId] = useState("");
   // Phones show one panel at a time: the list, or the open chat.
   const [threadOpen, setThreadOpen] = useState(false);
@@ -120,6 +123,8 @@ export default function InboxPage() {
       const r = await fetch(`/api/conversations/${convId}/messages`);
       const d = await r.json();
       if (!d?.success) return;
+      setReviews((prev) => ({ ...prev, ...Object.fromEntries((d.reviews as Review[] ?? []).map((r) => [r.message_id, r])) }));
+      setMay({ review: !!d.canReview, write: d.canWrite !== false });
       const ob = new Map<string, { id: string; status: string }>();
       for (const o of d.outbox as OutboxRow[]) if (o.message_id) ob.set(o.message_id, { id: o.id, status: o.status });
       setMessages((prev) => ({
@@ -417,10 +422,10 @@ export default function InboxPage() {
                     )}
                   </div>
                 )}
-                <button onClick={toggleHandoff} className="btn btn-line">
+                {may.write && <button onClick={toggleHandoff} className="btn btn-line">
                   {isHuman ? <RobotIcon /> : <PersonIcon />}
                   {isHuman ? "رجّع المساعد" : "هرد بنفسي"}
-                </button>
+                </button>}
               </div>
             </header>
 
@@ -434,7 +439,7 @@ export default function InboxPage() {
                     <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-4 py-2 md:max-w-md ${isCustomer ? "border border-line bg-paper" : isBot ? "bg-pen-soft" : "bg-pen text-white"}`} dir="auto">
                       {msg.content}
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
                       {!isCustomer && <span>{isBot ? "المساعد" : "انت"}</span>}
                       <span>{new Date(msg.createdAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>
                       {st && <span data-testid="send-status" className={st === "failed" ? "font-semibold text-stamp" : ""}>{SEND_STATUS_LABEL[st]}</span>}
@@ -444,7 +449,8 @@ export default function InboxPage() {
                         </button>
                       )}
                       {st === "failed" && <span className="text-stamp">{inboxNotice({ failedSend: true })?.action}</span>}
-                    </p>
+                    </div>
+                    {isBot && may.review && <ReplyReview messageId={msg.id} review={reviews[msg.id]} onSaved={(r) => setReviews((p) => ({ ...p, [msg.id]: r }))} />}
                   </div>
                 );
               })}
@@ -452,7 +458,9 @@ export default function InboxPage() {
               <div ref={messagesEndRef} />
             </div>
 
-            <div className="border-t border-line p-3">
+            {!may.write ? (
+              <p className="border-t border-line p-4 text-muted">{may.review ? "انت هنا بتراجع جودة الردود. قيّم رد المساعد من تحته." : "حسابك للمشاهدة بس."}</p>
+            ) : <div className="border-t border-line p-3">
               {cannedList.length > 0 && (
                 <button type="button" onClick={() => setQuickRepliesOpen(!quickRepliesOpen)} aria-expanded={quickRepliesOpen} className="btn btn-plain">
                   ردود جاهزة ({cannedList.length})
@@ -480,7 +488,7 @@ export default function InboxPage() {
                   {sending ? "بنبعت..." : "ابعت"} <SendIcon size={18} className="[--color-carbon:transparent]" />
                 </button>
               </form>
-            </div>
+            </div>}
           </>
         )}
       </section>

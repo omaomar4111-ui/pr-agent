@@ -1,12 +1,13 @@
 'use client';
 
-import { INDUSTRY_KEYS, INDUSTRY_PACKS, MAX_CUSTOM_INDUSTRY, type IndustryKey } from '@/lib/ai/industryPacks';
+import { INDUSTRY_PACKS, type IndustryKey } from '@/lib/ai/industryPacks';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TONE_KEYS, TONES, type Tone } from '@/lib/ai/tone';
 import { CheckIcon } from '@/components/icons';
 import { Logo } from '@/components/Logo';
+import { TradePicker } from '@/components/TradePicker';
 import { toast } from '@/components/ui/Toast';
 
 type Step = 1 | 2 | 3 | 4;
@@ -145,21 +146,8 @@ export default function MerchantOnboardingWizard() {
                 اسم المحل
                 <input type="text" required autoFocus maxLength={100} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder="مثال: مطعم البيت، عيادة النور" className="field" />
               </label>
-              <fieldset>
-                <legend className="mb-2 font-semibold">مجالك</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {INDUSTRY_KEYS.map((key) => (
-                    <Choice key={key} type="radio" name="industry" checked={industry === key} onChange={() => setIndustry(key)} label={INDUSTRY_PACKS[key].label} />
-                  ))}
-                </div>
-              </fieldset>
-              {industry === 'general' && (
-                <label className="field-label">
-                  محلك بيبيع أو بيقدم إيه؟
-                  <input type="text" name="customIndustry" required maxLength={MAX_CUSTOM_INDUSTRY} value={customIndustry} onChange={(e) => setCustomIndustry(e.target.value)} placeholder="مثال: محل ورد، صيانة تكييفات، مكتب محاسبة" className="field" />
-                </label>
-              )}
-              <p className="note">شغل المساعد عندك: {INDUSTRY_PACKS[industry].goal}</p>
+              <TradePicker value={{ industry, customIndustry }} onChange={(t) => { setIndustry(t.industry); setCustomIndustry(t.customIndustry); }} />
+              {(industry !== 'general' || customIndustry.trim()) && <p className="note">شغل المساعد عندك: {INDUSTRY_PACKS[industry].goal}</p>}
               <button type="submit" className="btn btn-pen btn-lg w-full">كمّل</button>
             </form>
           )}

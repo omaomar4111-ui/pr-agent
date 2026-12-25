@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, canWrite } from '@/lib/apiAuth';
 
 /**
  * Manual retry of a failed (dead) outbound message. Tenant comes from the session only.
@@ -10,7 +10,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
     const { id } = await params;
     if (!id || typeof id !== 'string') return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
 

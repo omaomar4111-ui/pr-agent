@@ -46,7 +46,8 @@ describe('buildSystemPrompt', () => {
     expect(p).toContain('ممنوع الخصم');
     expect(p).toContain('شحن 3 أيام');
     expect(p).toContain('كاش فقط');
-    expect(eqCalls.every(([, c, v]) => c === 'tenant_id' && v === 't1')).toBe(true);
+    // The AI's suggestions belong to a trade, not to a shop; everything else is this shop's only.
+    expect(eqCalls.filter(([t]) => t !== 'catalog_ai_cache').every(([, c, v]) => c === 'tenant_id' && v === 't1')).toBe(true);
   });
 
   it('with no products tells the AI to hand off on price questions and not invent', async () => {

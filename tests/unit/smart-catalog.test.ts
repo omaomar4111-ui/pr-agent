@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanDetails, priceText } from '@/lib/catalog/details';
-import { createAssist, normKey } from '@/lib/catalog/assist';
+import { matchOptions } from '@/components/SuggestInput';
+import { createAssist } from '@/lib/catalog/assist';
+import { normKey } from '@/lib/catalog/normKey';
 
 const llm = vi.fn();
 const store = new Map<string, unknown>();
@@ -74,4 +76,12 @@ describe('details', () => {
 
 it('treats spelling variants as one key', () => {
   expect(normKey('  إدارة  السوشيال ')).toBe(normKey('ادارة السوشيال'));
+});
+
+it('suggests while typing, the closest first', () => {
+  const o = ['تصوير ريلز', 'إدارة سوشيال ميديا', 'سوشيال ميديا للعيادات'];
+  expect(matchOptions(o, 'السوشيال')).toContain('إدارة سوشيال ميديا');
+  expect(matchOptions(o, 'سوشيال')).toEqual(['سوشيال ميديا للعيادات', 'إدارة سوشيال ميديا']);
+  expect(matchOptions(o, 'اداره')).toEqual(['إدارة سوشيال ميديا']);
+  expect(matchOptions(o, '')).toHaveLength(3);
 });

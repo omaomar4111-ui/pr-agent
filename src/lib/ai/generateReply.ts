@@ -138,7 +138,7 @@ export function createGenerateReply(deps: GenerateReplyDeps): GenerateReplyFn {
 
 /** The order takes the confirming message's id, so a retried message can never save it twice. */
 async function saveOrder(tenantId: string, conversationId: string, triggerId: string, order: ChatOrder): Promise<void> {
-  const products = await supabaseAdmin.from('products').select('id, name, price, in_stock').eq('tenant_id', tenantId);
+  const products = await supabaseAdmin.from('products').select('id, name, price, in_stock, details').eq('tenant_id', tenantId);
   if (products.error) fail('order products');
   const { error } = await supabaseAdmin.from('orders').insert({
     id: triggerId, tenant_id: tenantId, conversation_id: conversationId, ...buildOrder(order, (products.data ?? []) as ProductRow[]),

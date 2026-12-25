@@ -9,6 +9,7 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from '@/lib/auth/session';
 
 const h = vi.hoisted(() => ({ calls: [] as any[], role: 'owner', rows: {} as Record<string, any> }));
 vi.mock('@/lib/auth/requireTenant', () => ({ requireTenant: async () => ({ tenantId: 't1', role: h.role, email: 'a@example.com' }) }));
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: () => {} }));
 vi.mock('@/lib/web/store', () => ({ ensureWebConnection: async () => ({ id: 'c1' }) }));
 vi.mock('@/lib/supabaseClient', () => ({
   isSupabaseConfigured: () => true,

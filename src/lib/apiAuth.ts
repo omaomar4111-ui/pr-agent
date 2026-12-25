@@ -38,3 +38,8 @@ export async function readJson(req: Request): Promise<Record<string, any> | null
 export async function sessionTenant(): Promise<TenantContext | null> {
   return requireTenant();
 }
+
+/** Roles that may change things or talk to customers. */
+export const canWrite = (ctx: TenantContext): boolean => ctx.role === 'owner' || ctx.role === 'admin' || ctx.role === 'agent';
+/** Roles that may judge the assistant's replies. */
+export const canReview = (ctx: TenantContext): boolean => canWrite(ctx) || ctx.role === 'reviewer';

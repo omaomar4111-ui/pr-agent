@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ChatLinkCard } from '@/components/ChatLinkCard';
 import { RetryIcon, SearchIcon } from '@/components/icons';
@@ -39,7 +40,7 @@ interface DashboardData {
     totalOrders?: number;
     pendingOrders: number;
     instapayPending: number;
-    aiHandledRate?: number;
+    needsHuman?: number;
   };
   slug?: string | null;
   channels?: { name: string; active: boolean }[];
@@ -76,6 +77,8 @@ export default function MerchantDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [failed, setFailed] = useState(false);
+  const [quality, setQuality] = useState<{ good: number; bad: number } | null>(null);
+  useEffect(() => { fetch('/api/reviews').then((r) => r.json()).then((d) => { if (d?.success) setQuality(d); }).catch(() => {}); }, []);
   const load = useCallback(
     () =>
       fetch('/api/dashboard')
@@ -175,6 +178,18 @@ export default function MerchantDashboard() {
               </div>
             ))}
           </dl>
+
+          {(data.stats?.needsHuman ?? 0) > 0 && (
+            <Link href="/inbox" className="note flex min-h-14 flex-wrap items-center justify-between gap-2 font-semibold hover:underline">
+              {data.stats.needsHuman === 1 ? 'في عميل محتاجك' : `في ${data.stats.needsHuman} عملاء محتاجينك`} <span className="text-pen">افتح المحادثات</span>
+            </Link>
+          )}
+
+          {quality && quality.good + quality.bad > 0 && (
+            <p className="text-muted">
+              جودة ردود المساعد آخر 30 يوم: <b className="text-ink">{Math.round((quality.good / (quality.good + quality.bad)) * 100)}%</b> مظبوطة، من {quality.good + quality.bad} رد اتراجعوا.
+            </p>
+          )}
 
           {data.pendingInstaPay?.length > 0 && (
             <section>

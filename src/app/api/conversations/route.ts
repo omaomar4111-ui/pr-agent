@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { sweepOutbox } from '@/lib/outbox/sweep';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, canWrite } from '@/lib/apiAuth';
 
 const STATUS_OUT: Record<string, 'open' | 'pending' | 'resolved'> = {
   open: 'open',
@@ -72,7 +72,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
 
     const { id, assignedTo, status } = await req.json();
     if (!id || typeof id !== 'string') return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });

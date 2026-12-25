@@ -5,7 +5,7 @@ import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabaseClient';
 export interface TenantContext {
   userId: string;
   tenantId: string;
-  role: 'owner' | 'admin' | 'agent' | 'viewer';
+  role: 'owner' | 'admin' | 'agent' | 'reviewer' | 'viewer';
   email: string;
 }
 
@@ -57,7 +57,8 @@ export async function getTenantContext(preferredTenantId?: string): Promise<Tena
     const { data: memberships, error: memberErr } = await query;
 
     if (!memberErr && memberships && memberships.length > 0) {
-      const activeMembership = memberships[0];
+      // Without a choice, a person's own shop comes before one they were invited to.
+      const activeMembership = memberships.find((m) => m.role === 'owner') ?? memberships[0];
       return {
         userId: user.id,
         tenantId: activeMembership.tenant_id,

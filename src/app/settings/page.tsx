@@ -4,25 +4,14 @@ import React, { useEffect, useState } from "react";
 import { DoorIcon } from "@/components/icons";
 import { Page } from "@/components/Page";
 import { AssistantSettings } from "@/components/settings/AssistantSettings";
+import { TeamSettings } from "@/components/settings/TeamSettings";
 import { toast } from "@/components/ui/Toast";
 
 type TabType = "assistant" | "profile" | "team";
 
-interface TeamMember {
-  id: string;
-  email: string;
-  role: "owner" | "admin" | "agent" | "viewer";
-  status: "active" | "pending" | "revoked";
-  created_at?: string;
-}
-
-const ROLE_LABEL: Record<TeamMember["role"], string> = { owner: "صاحب الحساب", admin: "مدير", agent: "موظف مبيعات", viewer: "مشاهدة فقط" };
-const STATUS_LABEL: Record<TeamMember["status"], string> = { active: "نشط", pending: "في الانتظار", revoked: "موقوف" };
-
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabType>("assistant");
   const [profile, setProfile] = useState<{ name: string; phone: string; email: string } | null>(null);
-  const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -30,10 +19,6 @@ export default function SettingsPage() {
     fetch("/api/settings/profile")
       .then((r) => r.json())
       .then((d) => (d.success ? setProfile(d.profile) : setLoadError(true)))
-      .catch(() => setLoadError(true));
-    fetch("/api/settings/team")
-      .then((r) => r.json())
-      .then((d) => (d.success ? setMembers(d.members) : setLoadError(true)))
       .catch(() => setLoadError(true));
   }, []);
 
@@ -105,19 +90,7 @@ export default function SettingsPage() {
         </form>
       )}
 
-      {activeTab === "team" && members && (
-        <section className="sheet p-5 md:p-6">
-          <ul className="divide-y divide-line">
-            {members.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 py-3 first:pt-0">
-                <span dir="ltr" className="min-w-0 break-all font-semibold">{m.email}</span>
-                <span className="text-muted">{ROLE_LABEL[m.role] ?? m.role}، {STATUS_LABEL[m.status] ?? m.status}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="border-t border-line pt-4 text-muted">إضافة موظفين لسه بنجهزها.</p>
-        </section>
-      )}
+      {activeTab === "team" && <TeamSettings />}
 
       <button onClick={logout} className="btn btn-stamp -ms-3"><DoorIcon /> تسجيل الخروج</button>
     </Page>

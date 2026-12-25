@@ -1,10 +1,13 @@
 import { normalizeEmail } from '@/lib/auth/signup';
+import { mailer } from '@/lib/mail';
+import { getSiteUrl } from '@/lib/seo';
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rateLimit';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { sessionTenant, unauthorized, forbidden, invalidRequest, readJson } from '@/lib/apiAuth';
 import type { TenantContext } from '@/lib/auth/getTenantContext';
 
-const ROLES = ['owner', 'admin', 'agent', 'viewer'];
+const ROLES = ['owner', 'admin', 'agent', 'reviewer', 'viewer'];
 const canManage = (ctx: TenantContext) => ctx.role === 'owner' || ctx.role === 'admin';
 
 export async function GET() {
@@ -17,7 +20,7 @@ export async function GET() {
       .eq('tenant_id', ctx.tenantId)
       .order('created_at', { ascending: false });
     if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
-    return NextResponse.json({ success: true, members: data ?? [] });
+    return NextResponse.json({ success: true, members: data ?? [], me: { email: ctx.email, role: ctx.role } });
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
@@ -29,6 +32,8 @@ export async function POST(request: Request) {
     if (!ctx) return unauthorized();
     if (!canManage(ctx)) return forbidden();
 
+    const limited = await rateLimit(request, { route: 'team.invite', subject: ctx.tenantId, max: 20, windowSeconds: 86_400, failMode: 'closed' });
+    if (limited) return limited;
     const body = await readJson(request);
     const email = normalizeEmail(body?.email);
     const targetRole = body?.role || 'agent';
@@ -40,8 +45,21 @@ export async function POST(request: Request) {
       .insert({ tenant_id: ctx.tenantId, email, role: targetRole, status: 'pending' })
       .select()
       .single();
+    if (error?.code === '23505') return NextResponse.json({ success: false, error: 'already_added' }, { status: 409 });
     if (error || !data) return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });
-    return NextResponse.json({ success: true, message: 'تم تسجيل الدعوة', member: data });
+    // The invite works without the email: signing in with this address is what joins the team.
+    let mailed = false;
+    try {
+      const { data: shop } = await supabaseAdmin.from('tenants').select('name').eq('id', ctx.tenantId).maybeSingle();
+      const gmail = mailer();
+      await gmail?.send({
+        to: email,
+        subject: 'اتضفت لفريق على PR Agent',
+        text: `${shop?.name ?? 'محل'} ضافك لفريقه على PR Agent.\nادخل بالإيميل ده من هنا، وهيوصلك كود دخول: ${getSiteUrl()}/login`,
+      });
+      mailed = !!gmail;
+    } catch { /* reported to the merchant as not mailed */ }
+    return NextResponse.json({ success: true, member: data, mailed });
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }

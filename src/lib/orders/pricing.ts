@@ -1,5 +1,8 @@
-export interface ProductRow { id: string; name: string; price: number | string; in_stock?: boolean | null }
+import { cleanDetails } from '@/lib/catalog/details';
+
+export interface ProductRow { id: string; name: string; price: number | string; in_stock?: boolean | null; details?: unknown }
 export interface DraftItem { name: string; size?: string; color?: string; quantity: number }
+const OPEN_PRICE = ['from', 'quote'];
 export interface PricedItem extends DraftItem { productId: string | null; unitPrice: number; known: boolean }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -21,7 +24,8 @@ export function priceItems(products: ProductRow[], items: DraftItem[]) {
     const p = matchProduct(products, it.name);
     const asked = Math.floor(Number(it.quantity) || 1);
     const qty = Math.min(MAX_QTY, Math.max(1, asked));
-    if (asked !== qty) unusual = true;
+    // "يبدأ من" and "حسب الطلب" are not final prices: the merchant sets the total.
+    if (asked !== qty || (p && OPEN_PRICE.includes(cleanDetails(p.details).unit))) unusual = true;
     return { ...it, quantity: qty, productId: p?.id ?? null, unitPrice: p ? Number(p.price) : 0, known: !!p };
   });
   const needsReview = unusual || priced.length === 0 || priced.some((i) => !i.known);

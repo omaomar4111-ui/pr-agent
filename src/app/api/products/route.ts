@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { answersText, cleanDetails, type Details } from '@/lib/catalog/details';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, isUuid, readJson } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, isUuid, readJson, canWrite } from '@/lib/apiAuth';
 
 export interface ProductItem {
   id: string;
@@ -11,6 +12,7 @@ export interface ProductItem {
   sizes: string[];
   colors: string[];
   description: string;
+  details: Details;
 }
 
 type Row = {
@@ -22,6 +24,7 @@ type Row = {
   sizes: unknown;
   colors: unknown;
   description: string | null;
+  details?: unknown;
 };
 
 const toItem = (r: Row): ProductItem => ({
@@ -33,6 +36,7 @@ const toItem = (r: Row): ProductItem => ({
   sizes: Array.isArray(r.sizes) ? (r.sizes as string[]) : [],
   colors: Array.isArray(r.colors) ? (r.colors as string[]) : [],
   description: r.description || '',
+  details: cleanDetails(r.details),
 });
 
 const notFound = () => NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
@@ -51,10 +55,13 @@ function parseProduct(body: Record<string, unknown>) {
   const category = body.category ? cleanText(body.category, 100) : 'عام';
   const sizes = words(body.sizes);
   const colors = words(body.colors);
+  const details = cleanDetails(body.details);
+  // "حسب الطلب" has no number; everything else needs one.
+  const priced = details.unit === 'quote' ? price === 0 : price > 0;
   // price is numeric(10,2) in the database
-  if (!name || !(price > 0 && price < 100_000_000) || !category || !sizes || !colors
+  if (!name || !priced || !(price < 100_000_000) || !category || !sizes || !colors
     || typeof description !== 'string' || description.length > 5000) return null;
-  return { name, price, category, sizes, colors, description, in_stock: body.inStock !== false };
+  return { name, price, category, sizes, colors, description: description.trim() || answersText(details.answers), details, in_stock: body.inStock !== false };
 }
 
 export async function GET() {
@@ -63,7 +70,7 @@ export async function GET() {
     if (!ctx) return unauthorized();
     const { data, error } = await supabaseAdmin
       .from('products')
-      .select('id, name, price, category, in_stock, sizes, colors, description')
+      .select('id, name, price, category, in_stock, sizes, colors, description, details')
       .eq('tenant_id', ctx.tenantId)
       .order('created_at', { ascending: false });
     if (error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
@@ -77,7 +84,7 @@ export async function POST(request: Request) {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
 
     const body = await readJson(request);
     if (!body) return invalidRequest();
@@ -89,7 +96,7 @@ export async function POST(request: Request) {
         tenant_id: ctx.tenantId,
         ...fields,
       })
-      .select('id, name, price, category, in_stock, sizes, colors, description')
+      .select('id, name, price, category, in_stock, sizes, colors, description, details')
       .single();
     if (error || !data) return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });
     return NextResponse.json({ success: true, product: toItem(data as Row) });
@@ -102,7 +109,7 @@ export async function PATCH(request: Request) {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
     const body = await readJson(request);
     const fields = body && parseProduct(body);
     if (!body || !fields || !isUuid(body.id)) return invalidRequest();
@@ -111,7 +118,7 @@ export async function PATCH(request: Request) {
       .update(fields)
       .eq('id', body.id)
       .eq('tenant_id', ctx.tenantId)
-      .select('id, name, price, category, in_stock, sizes, colors, description')
+      .select('id, name, price, category, in_stock, sizes, colors, description, details')
       .maybeSingle();
     if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
     return data ? NextResponse.json({ success: true, product: toItem(data as Row) }) : notFound();
@@ -124,7 +131,7 @@ export async function DELETE(request: Request) {
   try {
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
-    if (ctx.role === 'viewer') return forbidden();
+    if (!canWrite(ctx)) return forbidden();
     const id = new URL(request.url).searchParams.get('id');
     if (!isUuid(id)) return invalidRequest();
     const { data, error } = await supabaseAdmin

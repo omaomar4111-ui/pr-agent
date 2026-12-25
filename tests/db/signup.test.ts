@@ -9,10 +9,12 @@ function makeFake() {
   const tenants = new Map<string, string>(); // owner -> tenant id
   const members: string[] = [];
   const subs: string[] = [];
+  const invites = new Map<string, string>(); // email -> tenant that invited it
   let n = 0;
   const client: SignupClient = {
     async rpc(fn, args) {
       if (fn === 'auth_user_id_by_email') return { data: users.get(args.p_email as string) ?? null, error: null };
+      if (fn === 'join_invited_team') return { data: tenants.has(args.p_user_id as string) ? null : invites.get(args.p_email as string) ?? null, error: null };
       if (fn === 'create_tenant_for_user') {
         const owner = args.p_user_id as string;
         let created = false;
@@ -36,7 +38,7 @@ function makeFake() {
       },
     },
   };
-  return { client, tenants, members, subs };
+  return { client, tenants, members, subs, invites };
 }
 
 describe('signupMerchant', () => {
@@ -50,6 +52,20 @@ describe('signupMerchant', () => {
     expect(f.tenants.size).toBe(1);
     expect(f.members).toHaveLength(1);
     expect(f.subs).toHaveLength(1);
+  });
+
+  it('invited staff join the shop that added them, and get no shop of their own', async () => {
+    const f = makeFake();
+    f.invites.set('staff@example.com', 'shop-1');
+    for (let i = 0; i < 2; i++) expect(await signupMerchant(f.client, 'Staff@example.com')).toMatchObject({ tenantId: 'shop-1', created: false });
+    expect(f.tenants.size).toBe(0);
+  });
+
+  it('an invite never moves someone who already has a shop', async () => {
+    const f = makeFake();
+    const own = await signupMerchant(f.client, 'owner@example.com');
+    f.invites.set('owner@example.com', 'someone-else');
+    expect((await signupMerchant(f.client, 'owner@example.com')).tenantId).toBe(own.tenantId);
   });
 
   it('concurrent signups for one email create one tenant', async () => {

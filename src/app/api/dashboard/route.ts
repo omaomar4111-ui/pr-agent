@@ -50,6 +50,13 @@ export async function GET() {
       .eq('tenant_id', tenantId)
       .neq('status', 'closed');
 
+    const { count: needsHuman } = await supabaseAdmin
+      .from('conversations')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('needs_human', true)
+      .eq('ai_enabled', true);
+
     const { data: connections } = await supabaseAdmin
       .from('channel_connections')
       .select('provider, status')
@@ -90,6 +97,7 @@ export async function GET() {
         totalOrders: orders.length,
         pendingOrders: pending.length,
         instapayPending: instapayPending.length,
+        needsHuman: needsHuman ?? 0,
         activeConversations: activeConversations ?? 0,
       },
       recentOrders: orders.slice(0, 10).map(toCard),

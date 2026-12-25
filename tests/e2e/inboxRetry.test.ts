@@ -6,6 +6,7 @@ vi.mock('@/lib/apiAuth', () => ({
   sessionTenant: async () => (state.tenant ? { tenantId: state.tenant, role: 'agent', userId: 'u', email: 'e' } : null),
   unauthorized: () => new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 }),
   forbidden: () => new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 }),
+  canWrite: () => true,
 }));
 vi.mock('@/lib/supabaseClient', () => {
   const outbox = () => {

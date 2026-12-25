@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { INDUSTRY_KEYS, industryValue, MAX_CUSTOM_INDUSTRY, readIndustry } from '@/lib/ai/industryPacks';
 import { composeRules, isTone, parseRules } from '@/lib/ai/tone';
 import { forbidden, invalidRequest, readJson, sessionTenant, unauthorized } from '@/lib/apiAuth';
+import { assist } from '@/lib/catalog/store';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { ensureWebConnection } from '@/lib/web/store';
 
@@ -66,6 +67,8 @@ export async function PATCH(req: Request) {
         .update({ status: b.webChatEnabled ? 'active' : 'disconnected' }).eq('id', conn.id).eq('tenant_id', ctx.tenantId);
       if (r.error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
     }
+    // Learn a new trade now, so its suggestions are ready when the catalogue opens.
+    if (b.industry === 'general' && custom) after(() => assist.trade(custom).catch(() => {}));
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });

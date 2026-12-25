@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { isUuid, readJson } from '@/lib/apiAuth';
+import { isUuid, readJson, canWrite } from '@/lib/apiAuth';
 import { requireTenant } from '@/lib/auth/requireTenant';
 
 const ALLOWED_STATUS = ['new', 'pending', 'pending_payment', 'needs_review', 'confirmed', 'verified', 'dispatched', 'delivered', 'cancelled'];
@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const ctx = await requireTenant();
     if (!ctx) return NextResponse.json({ success: false, error: 'unauthorized' }, { status: 401 });
-    if (ctx.role === 'viewer') return NextResponse.json({ success: false, error: 'forbidden' }, { status: 403 });
+    if (!canWrite(ctx)) return NextResponse.json({ success: false, error: 'forbidden' }, { status: 403 });
 
     const { orderId, stage, status } = (await readJson(req)) ?? {};
     const newStatus = stage || status;

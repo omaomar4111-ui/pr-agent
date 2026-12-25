@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
+import { assist } from '@/lib/catalog/store';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { industryValue, MAX_CUSTOM_INDUSTRY } from '@/lib/ai/industryPacks';
+import { industryValue, readIndustry, MAX_CUSTOM_INDUSTRY } from '@/lib/ai/industryPacks';
 import { composeRules, isTone } from '@/lib/ai/tone';
 import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
 
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest) {
     );
     if (error) return NextResponse.json({ success: false, error: 'update_failed' }, { status: 500 });
 
+    // Learn a new trade now, so its suggestions are ready when the catalogue opens.
+    if (readIndustry(industry).custom) after(() => assist.trade(readIndustry(industry).custom).catch(() => {}));
     return NextResponse.json({
       success: true,
       tenantId: ctx.tenantId,

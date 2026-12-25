@@ -1,4 +1,5 @@
 import type { LlmFn } from '@/lib/ai/gemini';
+import { normKey } from '@/lib/catalog/normKey';
 import { UNITS, type Answer, type Unit } from '@/lib/catalog/details';
 
 /** AI help while a merchant fills the catalogue. Answers are cached, so each trade or service is asked about once. */
@@ -10,10 +11,6 @@ export interface AssistDeps {
   llm: LlmFn;
   cache: { get(kind: CacheKind, key: string): Promise<unknown>; set(kind: CacheKind, key: string, value: unknown): Promise<void> };
 }
-
-/** Same key for the usual Arabic spelling variants. */
-export const normKey = (s: string): string =>
-  s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim().slice(0, 200);
 
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const list = (v: unknown, items: number, max: number): string[] =>

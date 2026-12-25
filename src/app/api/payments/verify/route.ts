@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { reserveCredits, commitCredits, releaseCredits } from '@/lib/creditLedger';
 import { receiptMimeType } from '@/lib/payments/receiptImage';
-import { isUuid, readJson } from '@/lib/apiAuth';
+import { isUuid, readJson, canWrite } from '@/lib/apiAuth';
 import { requireTenant } from '@/lib/auth/requireTenant';
 import { verifyPayment, type OcrResult, type DbClient } from '@/lib/payments/verifyPayment';
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     if (!isUuid(orderId)) return NextResponse.json({ error: 'orderId is required' }, { status: 400 });
 
     if (action === 'approve') {
-      if (ctx.role === 'viewer') return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+      if (!canWrite(ctx)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
       const { data } = await supabaseAdmin
         .from('orders')
         .update({ payment_verified: true, status: 'confirmed', updated_at: new Date().toISOString() })
