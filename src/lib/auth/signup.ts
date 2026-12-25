@@ -2,6 +2,7 @@
  * Merchant signup: ensures an auth user exists for the verified email, then creates
  * tenant + owner membership + trial subscription in ONE Postgres transaction via the
  * `create_tenant_for_user` RPC. Idempotent per user/email.
+ * A waiting team invite stops the signup: nothing is created until the person accepts or declines it.
  * The tenant id is always produced by the database; it is never read from client input.
  */
 
@@ -17,10 +18,17 @@ export interface SignupClient {
   };
 }
 
+export interface Invite {
+  memberId: string;
+  shop: string;
+}
+
 export interface SignupResult {
   userId: string;
-  tenantId: string;
+  /** Null only while an invite waits for the person's answer. */
+  tenantId: string | null;
   created: boolean;
+  invite?: Invite;
 }
 
 export function normalizeEmail(email: unknown): string | null {
@@ -51,19 +59,29 @@ async function findOrCreateUserId(client: SignupClient, email: string): Promise<
   return fail('user create', error);
 }
 
-export async function signupMerchant(client: SignupClient, rawEmail: unknown, storeName?: string): Promise<SignupResult> {
+/** The invite waiting for this signed-in person, or null. */
+export async function pendingInvite(client: SignupClient, userId: string, email: string): Promise<Invite | null> {
+  const { data, error } = await client.rpc('pending_invite', { p_user_id: userId, p_email: email });
+  if (error) fail('invite lookup', error);
+  const row = (Array.isArray(data) ? data[0] : data) as { member_id?: string; shop?: string } | null | undefined;
+  return row?.member_id ? { memberId: row.member_id, shop: row.shop ?? '' } : null;
+}
+
+export async function signupMerchant(client: SignupClient, rawEmail: unknown, opts: { storeName?: string; accept?: boolean } | undefined = undefined): Promise<SignupResult> {
   const email = normalizeEmail(rawEmail);
   if (!email) throw new Error('signup invalid email');
 
   const userId = await findOrCreateUserId(client, email);
-  // Invited staff join the shop that added them instead of getting an empty shop of their own.
+  const invite = await pendingInvite(client, userId, email);
+  if (invite && !opts?.accept) return { userId, tenantId: null, created: false, invite };
+  // Accepted invites and existing members resolve to their shop instead of getting an empty one of their own.
   const joined = await client.rpc('join_invited_team', { p_user_id: userId, p_email: email });
   if (joined.error) fail('team join', joined.error);
   if (typeof joined.data === 'string') return { userId, tenantId: joined.data, created: false };
 
   const { data, error } = await client.rpc('create_tenant_for_user', {
     p_user_id: userId,
-    p_name: storeName ?? '',
+    p_name: opts?.storeName ?? '',
     p_email: email,
   });
   if (error) fail('tenant create', error);

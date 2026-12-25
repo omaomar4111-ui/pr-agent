@@ -82,7 +82,7 @@ export default function LoginClient() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        window.location.href = '/onboarding';
+        window.location.href = data.next === '/join' ? '/join' : '/onboarding';
         return;
       }
       setErrorMsg(data.error || 'الكود غلط، راجعه في الإيميل');
