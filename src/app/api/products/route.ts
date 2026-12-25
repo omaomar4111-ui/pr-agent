@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
 
 export interface ProductItem {
   id: string;
@@ -57,16 +57,20 @@ export async function POST(request: Request) {
     if (!ctx) return unauthorized();
     if (ctx.role === 'viewer') return forbidden();
 
-    const { name, price, category, sizes = [], colors = [], description = '' } = await request.json();
-    if (!name || !price || !Number.isFinite(Number(price))) {
-      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
-    }
+    const body = await readJson(request);
+    if (!body) return invalidRequest();
+    const { category, sizes = [], colors = [], description = '' } = body;
+    const name = cleanText(body.name, 200);
+    const price = Number(body.price);
+    // numeric(10,2) in the database
+    if (!name || !(price > 0 && price < 100_000_000) || typeof description !== 'string' || description.length > 5000
+      || (category && !cleanText(category, 100))) return invalidRequest();
     const { data, error } = await supabaseAdmin
       .from('products')
       .insert({
         tenant_id: ctx.tenantId,
         name,
-        price: Number(price),
+        price,
         category: category || 'عام',
         sizes: Array.isArray(sizes) ? sizes : [sizes],
         colors: Array.isArray(colors) ? colors : [colors],

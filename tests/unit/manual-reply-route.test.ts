@@ -21,12 +21,12 @@ const clientId = '3f2b8c1e-1111-4222-8333-944445555666';
 const call = (body: unknown) =>
   POST(
     new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) }) as NextRequest,
-    { params: Promise.resolve({ id: 'conv-1' }) },
+    { params: Promise.resolve({ id: '11111111-1111-4111-8111-111111111111' }) },
   );
 
 beforeEach(() => {
   h.ctx.mockReset().mockResolvedValue({ tenantId: 't1', role: 'agent' });
-  h.owned.mockReset().mockResolvedValue({ data: { id: 'conv-1' }, error: null });
+  h.owned.mockReset().mockResolvedValue({ data: { id: '11111111-1111-4111-8111-111111111111' }, error: null });
   h.rpc.mockReset().mockResolvedValue({ data: [{ message_id: 'm9', result: 'queued' }], error: null });
   h.drain.mockReset().mockResolvedValue({});
   h.eq.mockReset();
@@ -60,7 +60,7 @@ describe('POST manual reply', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, messageId: 'm9' });
     expect(h.rpc.mock.calls).toEqual([
-      ['enqueue_manual_reply', { p_tenant_id: 't1', p_conversation_id: 'conv-1', p_content: 'أهلا', p_client_id: clientId }],
+      ['enqueue_manual_reply', { p_tenant_id: 't1', p_conversation_id: '11111111-1111-4111-8111-111111111111', p_content: 'أهلا', p_client_id: clientId }],
     ]);
     expect(h.drain).toHaveBeenCalled();
   });

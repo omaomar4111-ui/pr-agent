@@ -97,13 +97,12 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
       if (open.error) fail('conversation lookup', open.error);
       let conversationId: string | undefined = open.data?.id;
       if (!conversationId) {
-        const created = await deps.client
-          .from('conversations')
-          .insert({ tenant_id: conn.tenantId, customer_id: cust.data.id, channel: provider, status: 'open' })
-          .select('id')
-          .single();
-        if (created.error || !created.data) fail('conversation insert', created.error);
-        conversationId = created.data.id as string;
+        // Atomic: two first messages sent together must share one conversation.
+        const created = await deps.client.rpc('open_conversation', {
+          p_tenant_id: conn.tenantId, p_customer_id: cust.data.id, p_channel: provider,
+        });
+        if (created.error || !created.data) fail('conversation open', created.error);
+        conversationId = created.data as string;
       }
 
       const ins = await deps.client

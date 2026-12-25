@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabaseClient";
+import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseClient";
 
 export interface AuditLogInput {
   actorId?: string;
@@ -52,8 +52,8 @@ export async function logAudit(input: AuditLogInput): Promise<void> {
     };
 
     // If supabase client is available, persist to audit_logs table
-    if (supabase) {
-      const { error } = await supabase.from("audit_logs").insert([payload]);
+    if (isSupabaseConfigured()) {
+      const { error } = await supabaseAdmin.from("audit_logs").insert([payload]);
       if (error) {
         console.error("[audit_log_write_error]", {
           message: error.message,

@@ -1,6 +1,7 @@
+import { normalizeEmail } from '@/lib/auth/signup';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, invalidRequest, readJson } from '@/lib/apiAuth';
 import type { TenantContext } from '@/lib/auth/getTenantContext';
 
 const ROLES = ['owner', 'admin', 'agent', 'viewer'];
@@ -28,16 +29,15 @@ export async function POST(request: Request) {
     if (!ctx) return unauthorized();
     if (!canManage(ctx)) return forbidden();
 
-    const { email, role } = await request.json();
-    const targetRole = role || 'agent';
-    if (typeof email !== 'string' || !email.trim() || !ROLES.includes(targetRole)) {
-      return NextResponse.json({ success: false, error: 'invalid_request' }, { status: 400 });
-    }
+    const body = await readJson(request);
+    const email = normalizeEmail(body?.email);
+    const targetRole = body?.role || 'agent';
+    if (!email || !ROLES.includes(targetRole)) return invalidRequest();
     if (targetRole === 'owner' && ctx.role !== 'owner') return forbidden();
 
     const { data, error } = await supabaseAdmin
       .from('team_members')
-      .insert({ tenant_id: ctx.tenantId, email: email.trim().toLowerCase(), role: targetRole, status: 'pending' })
+      .insert({ tenant_id: ctx.tenantId, email, role: targetRole, status: 'pending' })
       .select()
       .single();
     if (error || !data) return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });

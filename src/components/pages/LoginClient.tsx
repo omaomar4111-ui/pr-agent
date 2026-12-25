@@ -56,6 +56,13 @@ export default function LoginClient() {
   };
 
   const handleOtpChange = (index: number, value: string) => {
+    value = value.replace(/\D/g, '');
+    // Pasted or autofilled code: fill every box.
+    if (value.length >= 6) {
+      setOtp(value.slice(0, 6).split(''));
+      document.getElementById('otp-input-5')?.focus();
+      return;
+    }
     if (value.length > 1) value = value.slice(-1);
     const newOtp = [...otp];
     newOtp[index] = value;
@@ -183,10 +190,13 @@ export default function LoginClient() {
                   key={idx}
                   id={`otp-input-${idx}`}
                   type="text"
-                  maxLength={1}
+                  inputMode="numeric"
+                  autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                  aria-label={`رقم ${idx + 1} من الكود`}
                   value={digit}
+                  onFocus={e => e.target.select()}
                   onChange={e => handleOtpChange(idx, e.target.value)}
-                  className="w-12 h-14 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl text-center text-xl font-bold text-white focus:outline-none transition-all font-mono"
+                  className="w-full min-w-0 max-w-12 h-14 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl text-center text-xl font-bold text-white focus:outline-none transition-all font-mono"
                 />
               ))}
             </div>

@@ -75,6 +75,8 @@ export default function SeniorOmnichannelInbox() {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [messages, setMessages] = useState<Record<string, InboxMessage[]>>({});
   const [activeConvId, setActiveConvId] = useState("");
+  // Phones show one panel at a time: the list, or the open chat.
+  const [threadOpen, setThreadOpen] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [channelDisconnected, setChannelDisconnected] = useState(false);
   const [retrying, setRetrying] = useState<Record<string, boolean>>({});
@@ -339,11 +341,11 @@ export default function SeniorOmnichannelInbox() {
   });
 
   return (
-    <div className="h-[calc(100vh-65px)] bg-[#07040D] text-white flex flex-col font-sans selection:bg-purple-600 selection:text-white" dir="rtl">
+    <div className="h-[calc(100dvh-65px-4rem)] md:h-[calc(100vh-65px)] bg-[#07040D] text-white flex flex-col font-sans selection:bg-purple-600 selection:text-white" dir="rtl">
       {/* 3-Panel Main Viewport */}
       <div className="flex-1 flex overflow-hidden">
         {/* Panel 1: Conversation Roster */}
-        <div className="w-80 md:w-96 border-l border-white/5 bg-[#0a0714] flex flex-col shrink-0">
+        <div className={`${threadOpen ? "hidden" : "flex"} md:flex w-full md:w-96 border-l border-white/5 bg-[#0a0714] flex-col shrink-0`}>
           <div className="p-4 border-b border-white/5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
@@ -395,7 +397,7 @@ export default function SeniorOmnichannelInbox() {
                 return (
                   <div
                     key={c.id}
-                    onClick={() => setActiveConvId(c.id)}
+                    onClick={() => { setActiveConvId(c.id); setThreadOpen(true); }}
                     className={`p-3.5 cursor-pointer transition ${
                       isActive ? "bg-purple-950/20 border-r-2 border-purple-500" : "hover:bg-white/[0.02]"
                     }`}
@@ -423,10 +425,13 @@ export default function SeniorOmnichannelInbox() {
         </div>
 
         {/* Panel 2: Live Conversation Thread & Handoff Controls */}
-        <div className="flex-1 flex flex-col bg-[#07040D] overflow-hidden">
+        <div className={`${threadOpen ? "flex" : "hidden"} md:flex flex-1 min-w-0 flex-col bg-[#07040D] overflow-hidden`}>
           {/* Header with Human Handoff & Macros */}
-          <div className="p-4 border-b border-white/5 flex items-center justify-between bg-[#0a0714]">
+          <div className="p-4 border-b border-white/5 flex flex-wrap gap-3 items-center justify-between bg-[#0a0714]">
             <div className="flex items-center gap-3">
+              <button type="button" onClick={() => setThreadOpen(false)} className="md:hidden min-h-11 px-3 rounded-xl bg-white/5 text-xs">
+                كل المحادثات
+              </button>
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center font-bold text-xs shadow-md">
                 {activeConv?.customerName.slice(0, 2) || "PR"}
               </div>

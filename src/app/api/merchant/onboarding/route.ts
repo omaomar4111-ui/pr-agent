@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
 
 export interface MerchantOnboardingPayload {
   storeName: string;
@@ -30,15 +30,18 @@ export async function POST(req: NextRequest) {
     if (!ctx) return unauthorized();
     if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
 
-    const b: MerchantOnboardingPayload = await req.json();
-    const storeName = typeof b.storeName === 'string' ? b.storeName.trim() : '';
-    const industry = typeof b.industry === 'string' ? b.industry.trim() : '';
+    const b = (await readJson(req)) as MerchantOnboardingPayload | null;
+    if (!b) return invalidRequest();
+    const storeName = cleanText(b.storeName, 200);
+    const industry = cleanText(b.industry, 100);
     if (!storeName || !industry) {
       return NextResponse.json(
         { success: false, error: 'اسم المتجر والمجال مطلوبين لإتمام إعداد الحساب' },
         { status: 400 }
       );
     }
+
+    if (b.defaultShippingCost != null && !(Number(b.defaultShippingCost) >= 0 && Number(b.defaultShippingCost) < 100_000)) return invalidRequest();
 
     const tone = b.aiTone ?? 'friendly_egyptian';
     const methods = Array.isArray(b.paymentMethods) ? b.paymentMethods : [];

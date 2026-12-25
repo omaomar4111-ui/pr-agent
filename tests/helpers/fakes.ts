@@ -78,6 +78,13 @@ export function createFakeDb() {
       if (a.p_kind === 'handoff') conv.needs_human = true;
       return { data: [{ message_id: msg.id, created: true }], error: null };
     }
+    if (name === 'open_conversation') {
+      const open = t.conversations.find((c) => c.customer_id === a.p_customer_id && c.status === 'open');
+      if (open) return { data: open.id, error: null };
+      const conv = { id: `conversations-${++seq}`, seq, tenant_id: a.p_tenant_id, customer_id: a.p_customer_id, channel: a.p_channel, status: 'open', needs_human: false, ai_enabled: true, created_at: new Date().toISOString() };
+      t.conversations.push(conv);
+      return { data: conv.id, error: null };
+    }
     if (name === 'claim_outbox_batch') {
       const due = t.outbox.filter((o) => ['pending', 'retry'].includes(o.status) && new Date(o.next_attempt_at) <= new Date()).slice(0, a.p_limit);
       due.forEach((o) => { o.status = 'sending'; o.attempts += 1; });

@@ -1,3 +1,4 @@
+import { parseJson } from '@/lib/apiAuth';
 import { after, NextResponse } from 'next/server';
 import { rateLimit, type RateLimitOptions } from '@/lib/rateLimit';
 import { processInbound } from '@/lib/inbound/processInbound';
@@ -62,7 +63,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const raw = await req.text();
     if (raw.length > MAX_BODY_CHARS) return fail(413, BAD_REQUEST);
     let body: { text?: unknown; clientId?: unknown };
-    try { body = JSON.parse(raw) ?? {}; } catch { return fail(400, BAD_REQUEST); }
+    try { body = (parseJson(raw) as typeof body) ?? {}; } catch { return fail(400, BAD_REQUEST); }
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const clientId = typeof body.clientId === 'string' && CLIENT_ID_RE.test(body.clientId) ? body.clientId : null;
     if (!text || !clientId) return fail(400, BAD_REQUEST);
@@ -91,14 +92,14 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!(await findVisitor(store.tenantId, visitorId))) {
       for (const opts of [
         { route: 'web.chat.new', max: 30, windowSeconds: 3600 },
-        { route: 'web.chat.new.store', subject: store.tenantId, max: 30, windowSeconds: 86_400 },
+        { route: 'web.chat.new.store', subject: store.tenantId, max: 200, windowSeconds: 86_400 },
       ]) {
         const limited = await limit(opts);
         if (limited) return limited;
       }
     }
     // Whole-store ceiling: dropping the cookie or changing IP must not drain the merchant's credits.
-    const byStore = await limit({ route: 'web.chat.send.store', subject: store.tenantId, max: 300, windowSeconds: 86_400 });
+    const byStore = await limit({ route: 'web.chat.send.store', subject: store.tenantId, max: 2000, windowSeconds: 86_400 });
     if (byStore) return byStore;
 
     const result = await processInbound('web', [{

@@ -9,6 +9,10 @@ type OrderRow = {
   payment_method: string | null;
   items: unknown;
   created_at: string;
+  customer_name?: string | null;
+  phone?: string | null;
+  product?: string | null;
+  quantity?: number | null;
   customers?: { name?: string | null; phone?: string | null } | null;
 };
 
@@ -31,7 +35,7 @@ export async function GET() {
 
     const { data, error } = await supabaseAdmin
       .from('orders')
-      .select('id, status, total_amount, payment_method, items, created_at, customers(name, phone)')
+      .select('id, status, total_amount, payment_method, items, created_at, customer_name, phone, product, quantity, customers(name, phone)')
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(500);
@@ -61,9 +65,9 @@ export async function GET() {
 
     const toCard = (o: OrderRow) => ({
       id: o.id,
-      customer: o.customers?.name || '',
-      phone: o.customers?.phone || '',
-      items: itemsSummary(o.items),
+      customer: o.customers?.name || o.customer_name || '',
+      phone: o.customers?.phone || o.phone || '',
+      items: itemsSummary(o.items) || (o.product ? `${o.product} × ${o.quantity ?? 1}` : ''),
       total: Number(o.total_amount) || 0,
       status: o.status || 'new',
       paymentMethod: o.payment_method || 'COD',
@@ -85,7 +89,7 @@ export async function GET() {
       recentOrders: orders.slice(0, 10).map(toCard),
       pendingInstaPay: instapayPending.slice(0, 10).map((o) => ({
         id: o.id,
-        customer: o.customers?.name || '',
+        customer: o.customers?.name || o.customer_name || '',
         amount: Number(o.total_amount) || 0,
         orderId: o.id,
         refNumber: '',

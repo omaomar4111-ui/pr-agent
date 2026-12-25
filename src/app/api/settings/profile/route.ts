@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
 import { patchTenantSettings, readTenantSettings } from '@/lib/tenantSettings';
 
 export async function GET() {
@@ -22,7 +22,9 @@ export async function PATCH(request: Request) {
     if (!ctx) return unauthorized();
     if (ctx.role !== 'owner' && ctx.role !== 'admin') return forbidden();
 
-    const { name, email, phone, avatarUrl } = await request.json();
+    const body = await readJson(request);
+    if (!body || (body.name !== undefined && !cleanText(body.name, 200))) return invalidRequest();
+    const { name, email, phone, avatarUrl } = body;
     const ok = await patchTenantSettings(ctx.tenantId, {
       profile: { name, email, phone, avatarUrl, updatedAt: new Date().toISOString() },
     });

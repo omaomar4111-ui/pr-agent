@@ -194,7 +194,7 @@ describe('opt-out', () => {
     };
     void client;
     const p = createProcessInbound({
-      client: { from } as any,
+      client: { from, rpc: async () => ({ data: 'conversations-x', error: null }) } as any,
       resolve: async () => ({ ...conn }),
       enqueueReply: enqueue as any,
       optOut: optOut as any,

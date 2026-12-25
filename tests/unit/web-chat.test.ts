@@ -135,6 +135,11 @@ describe('public web chat', () => {
     expect(JSON.stringify(await res.json())).not.toContain('limit');
   });
 
+  it('drops NUL characters, which the database rejects', async () => {
+    expect((await post('shop-a', { text: 'ا\u0000ب' })).status).toBe(200);
+    expect(h.db.t.messages[0].content).toBe('اب');
+  });
+
   it('limits one visitor across IPs', async () => {
     const cookie = cookieOf(await get('shop-a'));
     let last = 0;

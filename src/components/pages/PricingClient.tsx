@@ -224,7 +224,7 @@ export default function PricingClient() {
           <div className="flex justify-between items-baseline text-xs">
             <span className="text-gray-400">عدد العملاء النشطين شهرياً (Active Contacts):</span>
             <span className="text-xl font-black font-mono text-emerald-400">
-              {selectedContacts.toLocaleString()} عميل نشط
+              {selectedContacts.toLocaleString("en-US")} عميل نشط
             </span>
           </div>
 
@@ -248,7 +248,7 @@ export default function PricingClient() {
           <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-white/5 text-xs text-gray-300">
             <div className="flex items-center gap-2">
               <Coins size={14} className="text-purple-400" />
-              <span>الرصيد التوليدي المقدر: <strong className="text-white font-mono">{Math.round(selectedContacts * 5).toLocaleString()} كريديت AI</strong></span>
+              <span>الرصيد التوليدي المقدر: <strong className="text-white font-mono">{Math.round(selectedContacts * 5).toLocaleString("en-US")} كريديت AI</strong></span>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-gray-400">السعر المقدر:</span>

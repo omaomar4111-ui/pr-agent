@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
-import { sessionTenant, unauthorized, forbidden } from '@/lib/apiAuth';
+import { sessionTenant, unauthorized, forbidden, isUuid } from '@/lib/apiAuth';
 import { drainOutbox } from '@/lib/outbox/drain';
 
 const MAX_TEXT = 4000;
@@ -12,6 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const ctx = await sessionTenant();
     if (!ctx) return unauthorized();
     const { id } = await params;
+    if (!isUuid(id)) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
 
     const conv = await supabaseAdmin.from('conversations').select('id').eq('id', id).eq('tenant_id', ctx.tenantId).maybeSingle();
     if (conv.error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
@@ -21,7 +22,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .from('messages')
       .select('id, conversation_id, sender_type, direction, content, status, created_at')
       .eq('conversation_id', id)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(500);
     if (msgs.error) return NextResponse.json({ success: false, error: 'query_failed' }, { status: 500 });
 
@@ -30,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .select('id, message_id, status')
       .eq('conversation_id', id)
       .eq('tenant_id', ctx.tenantId);
-    return NextResponse.json({ success: true, messages: msgs.data ?? [], outbox: ob.data ?? [] });
+    return NextResponse.json({ success: true, messages: [...(msgs.data ?? [])].reverse(), outbox: ob.data ?? [] });
   } catch {
     return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!ctx) return unauthorized();
     if (ctx.role === 'viewer') return forbidden();
     const { id } = await params;
+    if (!isUuid(id)) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
 
     const body = await req.json().catch(() => null);
     const text = typeof body?.text === 'string' ? body.text.trim() : '';

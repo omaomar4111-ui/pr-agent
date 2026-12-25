@@ -37,9 +37,7 @@ export function AppNavigation() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <Logo size="sm" />
-            </Link>
+            <Logo size="sm" href="/dashboard" />
 
             {/* Desktop Navigation */}
             <nav className="hidden xl:flex items-center gap-1">

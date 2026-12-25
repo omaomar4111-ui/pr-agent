@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { isUuid, readJson } from '@/lib/apiAuth';
 import { requireTenant } from '@/lib/auth/requireTenant';
 import { priceItems, matchProduct, type ProductRow } from '@/lib/orders/pricing';
 import { randomInt } from 'node:crypto';
@@ -32,12 +33,19 @@ export async function POST(req: NextRequest) {
     const ctx = await requireTenant();
     if (!ctx) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     const tenantId = ctx.tenantId;
-    const body = await req.json();
+    const body = (await readJson(req)) ?? {};
     const { chatTranscript, latestMessage, message, conversationId } = body;
 
     const textToAnalyze = chatTranscript || latestMessage || message;
     if (!textToAnalyze) {
       return NextResponse.json({ error: 'Text transcript is required' }, { status: 400 });
+    }
+
+    if (conversationId) {
+      const conv = isUuid(conversationId)
+        ? await supabaseAdmin.from('conversations').select('id').eq('id', conversationId).eq('tenant_id', tenantId).maybeSingle()
+        : { data: null };
+      if (!conv.data) return NextResponse.json({ success: false, error: 'not_found' }, { status: 404 });
     }
 
     const { data: productRows } = await supabaseAdmin
@@ -154,17 +162,15 @@ ${textToAnalyze}
       .select()
       .single();
 
-    if (orderError) {
-      console.error('[Supabase Order Insert Error]:', orderError);
+    if (orderError || !savedOrder) {
+      console.error('[orders.extract] insert failed', orderError?.code ?? null);
+      return NextResponse.json({ success: false, error: 'insert_failed' }, { status: 500 });
     }
 
     return NextResponse.json({
       success: true,
       engine: '4_ARGON_SUPABASE_PERSISTENT',
-      order: savedOrder || {
-        order_number: orderNumber,
-        ...extractedData
-      },
+      order: savedOrder,
       data: extractedData,
       needs_review: priced.needsReview
     });

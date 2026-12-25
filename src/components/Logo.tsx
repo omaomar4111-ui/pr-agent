@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
-export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+export function Logo({ size = 'md', href = '/' }: { size?: 'sm' | 'md' | 'lg'; href?: string }) {
   const dimensions = {
     sm: { width: 34, height: 34, text: 'text-xl', gap: 'gap-2.5' },
     md: { width: 44, height: 44, text: 'text-2xl', gap: 'gap-3' },
@@ -10,7 +10,7 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   }[size];
 
   return (
-    <Link href="/" className={`flex items-center ${dimensions.gap} font-black tracking-tight hover:opacity-90 transition-all group`}>
+    <Link href={href} className={`flex items-center ${dimensions.gap} font-black tracking-tight hover:opacity-90 transition-all group`}>
       <div className="relative flex items-center justify-center p-1 rounded-2xl bg-gradient-to-br from-[#8b5cf6]/20 via-[#7c3aed]/10 to-transparent border border-[#a855f7]/30 shadow-[0_0_20px_rgba(139,92,246,0.25)] group-hover:border-[#a855f7]/70 group-hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] transition-all">
         <Image
           src="/logo.png"

@@ -13,13 +13,15 @@ export const supabaseBrowser: SupabaseClient = createClient(url || 'https://plac
 export const supabase = supabaseBrowser;
 
 // للاستخدام في API Routes فقط — يتجاوز RLS
+let adminClient: SupabaseClient | undefined;
 function getAdminClient(): SupabaseClient {
   if (!isSupabaseConfigured()) {
     throw new Error('Supabase not configured. Set SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in env.');
   }
-  return createClient(url, serviceKey, {
+  // Stateless (no session kept), so one instance serves every request.
+  return (adminClient ??= createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
-  });
+  }));
 }
 
 export const supabaseAdmin = new Proxy({} as SupabaseClient, {

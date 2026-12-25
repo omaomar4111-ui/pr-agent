@@ -48,7 +48,14 @@ function fakeClient() {
     };
     return b;
   };
-  return { client: { from } as any, t };
+  const rpc = async (_name: string, a: Row) => {
+    const open = t.conversations.find((c) => c.customer_id === a.p_customer_id && c.status === 'open');
+    if (open) return { data: open.id, error: null };
+    const row = { id: `conversations-${++n}`, tenant_id: a.p_tenant_id, customer_id: a.p_customer_id, channel: a.p_channel, status: 'open' };
+    t.conversations.push(row);
+    return { data: row.id, error: null };
+  };
+  return { client: { from, rpc } as any, t };
 }
 
 const conn = (tenantId: string, id = `conn-${tenantId}`): ChannelConnection => ({
