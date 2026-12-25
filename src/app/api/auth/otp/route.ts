@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac, randomInt } from "crypto";
 import { Resend } from "resend";
 import { logError } from "@/lib/observability/logger";
-import nodemailer from "nodemailer";
+import { mailer } from "@/lib/mail";
 import { rateLimit } from "@/lib/rateLimit";
 import { otpStore, OtpStoreError } from "@/lib/auth/otpStore";
 import { logAudit } from "@/lib/audit";
@@ -136,20 +136,13 @@ export async function POST(req: Request) {
       }
 
       if (!deliverySuccess) {
-        // Google shows app passwords in groups; copying them can bring (non-breaking) spaces along.
-        const smtpUser = (process.env.SMTP_USER || process.env.GMAIL_USER)?.trim();
-        const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-        if (smtpUser && smtpPass) {
+        const gmail = mailer();
+        if (gmail) {
           try {
-            const transporter = nodemailer.createTransport({
-              service: "gmail",
-              auth: { user: smtpUser, pass: smtpPass },
-            });
-            await transporter.sendMail({
-              from: `"PR Agent Security" <${smtpUser}>`,
+            await gmail.send({
               to: identifier,
-              subject: `${code} هو كود تسجيل الدخول لمنصة PR Agent`,
-              text: `كود الدخول الخاص بك في PR Agent هو: ${code}`,
+              subject: `${code} هو كود الدخول لـ PR Agent`,
+              text: `كود الدخول لـ PR Agent: ${code}\nشغال 10 دقايق بس. ماتبعتوش لحد.`,
             });
             deliverySuccess = true;
           } catch (e: unknown) {

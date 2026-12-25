@@ -1,7 +1,7 @@
 import { parseJson } from '@/lib/apiAuth';
 import { after, NextResponse } from 'next/server';
 import { rateLimit, type RateLimitOptions } from '@/lib/rateLimit';
-import { processInbound } from '@/lib/inbound/processInbound';
+import { defaultEnqueueReply, processInboundWith } from '@/lib/inbound/processInbound';
 import { drainOutbox } from '@/lib/outbox/drain';
 import { sweepOutbox } from '@/lib/outbox/sweep';
 import { logError } from '@/lib/observability/logger';
@@ -104,7 +104,9 @@ export async function POST(req: Request, { params }: Ctx) {
     const byStore = await limit({ route: 'web.chat.send.store', subject: store.tenantId, max: 2000, windowSeconds: 86_400 });
     if (byStore) return byStore;
 
-    const result = await processInbound('web', [{
+    // The message is stored now; the assistant answers after the response, so the visitor can keep writing.
+    let answer: (() => Promise<void>) | undefined;
+    const result = await processInboundWith(async (m) => { answer = () => defaultEnqueueReply(m); })('web', [{
       providerMessageId: `${visitorId}:${clientId}`,
       externalUserId: visitorId,
       externalUserName: 'زائر الموقع',
@@ -117,6 +119,7 @@ export async function POST(req: Request, { params }: Ctx) {
     if (result.dropped) return fail(422, NOT_SENT, cookie);
 
     after(async () => {
+      await answer?.();
       try { await drainOutbox({ limit: 10 }); } catch { console.error('after drain failed'); }
     });
     return json({ ok: true }, 200, cookie);

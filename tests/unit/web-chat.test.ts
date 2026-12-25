@@ -82,6 +82,17 @@ describe('public web chat', () => {
     expect(body.messages.map((m) => [m.from, m.text])).toEqual([['visitor', 'عايز هودي'], ['bot', 'أهلا بيك، تحب تطلب إيه؟']]);
   });
 
+  it('the visitor can keep writing: sending does not wait for the assistant', async () => {
+    let answer = (_: string) => {};
+    h.llm.mockImplementationOnce(() => new Promise<string>((r) => { answer = r; }));
+    const cookie = cookieOf(await get('shop-a'));
+    expect((await post('shop-a', { text: 'سؤال' }, cookie)).status).toBe(200);
+    expect(h.db.t.messages).toHaveLength(1);
+    await vi.waitFor(() => expect(h.llm).toHaveBeenCalled());
+    answer('إجابة');
+    await vi.waitFor(async () => expect(await texts(await get('shop-a', cookie))).toContain('إجابة'));
+  });
+
   it('a resend with the same client id is stored and answered once', async () => {
     const cookie = cookieOf(await get('shop-a'));
     for (let i = 0; i < 2; i++) expect((await post('shop-a', { text: 'hi', clientId: 'same-client-id' }, cookie)).status).toBe(200);
@@ -101,6 +112,7 @@ describe('public web chat', () => {
 
   it('cursor, staff messages after handoff, and hidden internal or failed rows', async () => {
     const cookie = cookieOf(await post('shop-a', { text: 'hi' }));
+    await vi.waitFor(() => expect(h.db.t.messages).toHaveLength(2));
     const conversation_id = h.db.t.conversations[0].id;
     h.db.t.conversations[0].needs_human = true;
     h.db.t.messages.forEach((m) => { m.created_at = '2026-01-01T00:00:00.000Z'; });

@@ -26,7 +26,7 @@ interface ConversationItem {
   unread: boolean;
   status: "open" | "pending" | "resolved";
   assignedTo: "ai_bot" | "human_agent";
-  agentName: string;
+  needsHuman: boolean;
   cartTotal?: number;
   items?: string;
   tags?: string[];
@@ -228,7 +228,7 @@ export default function InboxPage() {
       toast("error", "معرفناش نغيّر حالة المحادثة، جرب تاني");
       return;
     }
-    setConversations((prev) => prev.map((c) => (c.id === activeConv.id ? { ...c, assignedTo: nextAssignment } : c)));
+    setConversations((prev) => prev.map((c) => (c.id === activeConv.id ? { ...c, assignedTo: nextAssignment, needsHuman: false } : c)));
     toast(
       isAi ? "info" : "success",
       isAi ? "وقفنا الرد الآلي في المحادثة دي، إنت اللي بترد دلوقتي" : "رجّعنا المحادثة للرد الآلي"
@@ -303,7 +303,7 @@ export default function InboxPage() {
         return;
       }
       pendingSendRef.current = null;
-      setConversations((prev) => prev.map((c) => (c.id === convId ? { ...c, assignedTo: "human_agent" } : c)));
+      setConversations((prev) => prev.map((c) => (c.id === convId ? { ...c, assignedTo: "human_agent", needsHuman: false } : c)));
       setInputText((cur) => (cur.trim() === text ? "" : cur));
       await loadMessages(convId);
     } catch {
@@ -377,7 +377,8 @@ export default function InboxPage() {
                     <span className="shrink-0 text-sm text-muted">{c.time}</span>
                   </span>
                   <span className={`block truncate text-[0.9375rem] ${c.unread ? "font-semibold" : "text-muted"}`}>{c.lastMessage}</span>
-                  {human && <span className="mt-1 inline-block rounded-sm bg-carbon px-2 text-sm font-semibold">مستني ردك</span>}
+                  {c.needsHuman && <span className="mt-1 inline-block rounded-sm bg-carbon px-2 text-sm font-semibold">محتاجك</span>}
+                  {human && <span className="mt-1 inline-block rounded-sm bg-pen-soft px-2 text-sm font-semibold text-pen">انت بترد</span>}
                 </button>
               </li>
             );

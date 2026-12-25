@@ -6,6 +6,10 @@ import { MAX_MESSAGE_LENGTH } from '@/lib/web/limits';
 import type { WebMessage } from '@/lib/web/messages';
 
 const POLL_MS = 4_000;
+/** While an answer is expected. */
+const FAST_POLL_MS = 1_500;
+/** "بيكتب" is not shown forever: after this the visitor just sees their message. */
+const TYPING_MS = 40_000;
 const IDLE_POLL_MS = 20_000;
 const IDLE_AFTER_MS = 5 * 60_000;
 
@@ -20,12 +24,15 @@ export function WebChat({ slug }: { slug: string }) {
   const [store, setStore] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [messages, setMessages] = useState<WebMessage[]>([]);
-  const [pending, setPending] = useState<{ clientId: string; text: string } | null>(null);
+  const [pending, setPending] = useState<Array<{ clientId: string; text: string; failed?: boolean }>>([]);
+  const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const cursor = useRef('');
   const lastActivity = useRef(0);
-  const retry = useRef<{ clientId: string; text: string } | null>(null);
+  const expecting = useRef(0);
+  const seen = useRef(new Set<string>());
+  const wake = useRef<() => void>(() => {});
   const bottom = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -35,11 +42,14 @@ export function WebChat({ slug }: { slug: string }) {
     const data = (await res.json()) as { store: { name: string }; messages: WebMessage[] };
     setStore(data.store.name);
     if (data.messages.length === 0) return;
+    // The server repeats a few seconds of messages, so only one not seen before counts as the answer.
+    if (data.messages.some((m) => m.from !== 'visitor' && !seen.current.has(m.id))) { expecting.current = 0; setTyping(false); }
+    data.messages.forEach((m) => seen.current.add(m.id));
     const newest = data.messages[data.messages.length - 1].createdAt;
     if (newest > cursor.current) cursor.current = newest;
     setMessages((prev) => {
-      const seen = new Set(prev.map((m) => m.id));
-      const fresh = data.messages.filter((m) => !seen.has(m.id));
+      const shown = new Set(prev.map((m) => m.id));
+      const fresh = data.messages.filter((m) => !shown.has(m.id));
       if (fresh.length === 0) return prev;
       lastActivity.current = Date.now();
       return [...prev, ...fresh].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -52,40 +62,52 @@ export function WebChat({ slug }: { slug: string }) {
     lastActivity.current = Date.now();
     const tick = async () => {
       if (document.visibilityState === 'visible') await load().catch(() => {});
-      if (!stopped) timer = setTimeout(tick, Date.now() - lastActivity.current > IDLE_AFTER_MS ? IDLE_POLL_MS : POLL_MS);
+      if (stopped) return;
+      const waiting = Date.now() - expecting.current < TYPING_MS;
+      if (!waiting) setTyping(false);
+      timer = setTimeout(tick, waiting ? FAST_POLL_MS : Date.now() - lastActivity.current > IDLE_AFTER_MS ? IDLE_POLL_MS : POLL_MS);
     };
+    wake.current = () => { clearTimeout(timer); timer = setTimeout(tick, FAST_POLL_MS); };
     void tick();
     return () => { stopped = true; clearTimeout(timer); };
   }, [load]);
 
-  const waiting = pending && !messages.some((m) => m.clientId === pending.clientId);
-  useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [messages.length, waiting]);
+  const unsent = pending.filter((p) => !messages.some((m) => m.clientId === p.clientId));
+  useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [messages.length, unsent.length, typing]);
 
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text || pending) return;
-    // Re-sending the same text after a failure keeps its id, so it is stored once.
-    const clientId = retry.current?.text === text ? retry.current.clientId : newClientId();
-    retry.current = { clientId, text };
-    lastActivity.current = Date.now();
-    setPending({ clientId, text });
-    setDraft('');
+  const deliver = useCallback(async (item: { clientId: string; text: string }) => {
     setError('');
+    lastActivity.current = expecting.current = Date.now();
+    setTyping(true);
     try {
-      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, clientId }) });
+      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: item.text, clientId: item.clientId }) });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error);
       }
-      retry.current = null;
-      await load().catch(() => {});
+      wake.current();
     } catch (err) {
+      expecting.current = 0;
+      setTyping(false);
       setError((err instanceof Error && /[\u0600-\u06FF]/.test(err.message) && err.message) || 'مفيش اتصال، جرب تاني.');
-      setDraft(text);
-    } finally {
-      setPending(null);
+      setPending((p) => p.map((x) => (x.clientId === item.clientId ? { ...x, failed: true } : x)));
     }
+  }, [url]);
+
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    const item = { clientId: newClientId(), text };
+    setPending((p) => [...p, item]);
+    setDraft('');
+    void deliver(item);
+  };
+
+  /** The same id is sent again, so the message is stored once. */
+  const resend = (item: { clientId: string; text: string }) => {
+    setPending((p) => p.map((x) => (x.clientId === item.clientId ? { ...x, failed: false } : x)));
+    void deliver(item);
   };
 
   return (
@@ -100,7 +122,7 @@ export function WebChat({ slug }: { slug: string }) {
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-desk px-4 py-4" aria-live="polite">
-            {store && messages.length === 0 && !pending && (
+            {store && messages.length === 0 && pending.length === 0 && (
               <p className="note">أهلًا بيك في {store}. اكتب سؤالك تحت وهنرد عليك.</p>
             )}
             {messages.map((m) => (
@@ -111,14 +133,13 @@ export function WebChat({ slug }: { slug: string }) {
                 </p>
               </div>
             ))}
-            {pending && (
-              <>
-                {waiting && (
-                  <p className="w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-pen px-4 py-2 text-white opacity-60" dir="auto">{pending.text}</p>
-                )}
-                <p className="text-end text-sm text-muted">المساعد بيكتب...</p>
-              </>
-            )}
+            {unsent.map((p) => (
+              <div key={p.clientId}>
+                <p className={`w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-pen px-4 py-2 text-white ${p.failed ? 'opacity-60' : ''}`} dir="auto">{p.text}</p>
+                {p.failed && <button type="button" onClick={() => resend(p)} className="btn btn-stamp -ms-3">ما اتبعتتش، ابعتها تاني</button>}
+              </div>
+            ))}
+            {typing && <p className="text-end text-sm text-muted">المساعد بيكتب...</p>}
             <div ref={bottom} />
           </div>
 
@@ -133,7 +154,7 @@ export function WebChat({ slug }: { slug: string }) {
               enterKeyHint="send"
               className="field min-w-0 flex-1"
             />
-            <button type="submit" disabled={!draft.trim() || !!pending || !store} className="btn btn-pen">
+            <button type="submit" disabled={!draft.trim() || !store} className="btn btn-pen">
               ابعت <SendIcon size={18} className="[--color-carbon:transparent]" />
             </button>
           </form>
