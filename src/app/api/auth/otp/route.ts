@@ -142,8 +142,9 @@ export async function POST(req: Request) {
       }
 
       if (!deliverySuccess) {
-        const smtpUser = process.env.SMTP_USER || process.env.GMAIL_USER;
-        const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
+        // Google shows app passwords in groups; copying them can bring (non-breaking) spaces along.
+        const smtpUser = (process.env.SMTP_USER || process.env.GMAIL_USER)?.trim();
+        const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
         if (smtpUser && smtpPass) {
           try {
             const transporter = nodemailer.createTransport({

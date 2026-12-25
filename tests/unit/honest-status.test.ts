@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/auth/otp/route';
 import { GET } from '@/app/api/health/route';
 
-const { sendMail, issue } = vi.hoisted(() => ({ sendMail: vi.fn(), issue: vi.fn() }));
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }));
+const { sendMail, issue, transport } = vi.hoisted(() => ({ sendMail: vi.fn(), issue: vi.fn(), transport: vi.fn() }));
+vi.mock('nodemailer', () => ({ default: { createTransport: (o: unknown) => { transport(o); return { sendMail }; } } }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => null }));
 vi.mock('@/lib/audit', () => ({ logAudit: vi.fn() }));
 vi.mock('@/lib/auth/otpStore', () => ({ otpStore: () => ({ issue }), OtpStoreError: class extends Error {} }));
@@ -26,6 +26,14 @@ describe('login code email', () => {
   it('reports success only when the email was accepted', async () => {
     sendMail.mockResolvedValue({});
     expect((await send()).status).toBe(200);
+  });
+
+  it('ignores spaces copied along with the app password or address', async () => {
+    vi.stubEnv('GMAIL_USER', ' u@example.com ');
+    vi.stubEnv('GMAIL_APP_PASSWORD', 'ab\u00a0cd ef\n');
+    sendMail.mockResolvedValue({});
+    await send();
+    expect(transport).toHaveBeenLastCalledWith(expect.objectContaining({ auth: { user: 'u@example.com', pass: 'abcdef' } }));
   });
 
   it('answers 502 and logs the provider code, not the address, when sending fails', async () => {
