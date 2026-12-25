@@ -35,17 +35,17 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 RUN LOCK: none
 
 ## Open PRs
-#22 M2-T05 closed (check outcome).
+#22 closed. #35 M4-T02 MERGED 2026-12-25 (owner metrics at /admin/metrics).
 #26 M3-T01 MERGED 2026-12-24 (dev app_errors applied by Omar, verified RLS on).
 #28 M3-T06 MERGED 19:20Z (squash, all gates green).
 #29 M3-T03 MERGED 19:20Z (300 sent, 0 dup, 0 lost, p95 3.7s simulated). Gemini free-tier limits still to verify.
 #27 M3-T05 MERGED 16:20Z (squash, all gates green).
-Dev already has: rls_policies, active_contacts_atomic, admin_grant, realtime_inbox, rate_limit_hit. Not applied: outbox_cron, app_errors.
+
 
 #30 M4-T03/T03b MERGED 12-23 18:2xZ (squash; real insert check on dev passed via rollback DO block; all gates green). Support form stores to support_messages; Telegram forward needs env.
 
 #31 M5-T02 SEO MERGED 22:16Z (CI, Vercel, clean all green). Set NEXT_PUBLIC_SITE_URL in Vercel (Omar).
-#30 now has M4-T03b (support_messages migration NOT applied on dev; Telegram forward; needs TELEGRAM_BOT_TOKEN/CHAT_ID env by Omar). Next: apply migration to dev + real insert test, owner panel to read messages.
+
 Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Omar account), InstaPay screenshot upload task check.
 
 ## Waiting on Omar
@@ -62,14 +62,5 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
-2026-12-25 03:10 Cairo: no open PRs; main CI green. M4-T01 obsolete (pilot_applications unused, self-signup exists). Dispatched M4-T02 -> draft PR #35 (owner metrics panel, mocked DB only; needs dev data comparison before merge). Others wait on Omar (M5-T03 direction, M1-T14 OpenWA host, M3-T04 private repo). Daily report sent.
-2026-12-24 03:10 Cairo: no lock needed. #26 clean+green but app_errors apply to dev timed out a 3rd time (Supabase confirm prompt, nobody answers; not retried). #22 waits Omar (billing). M4-T01/T02 wait on #22; M3-T04 waits private repo; M5-T03 waits Omar direction pick. Nothing dispatched. Daily report sent.
-2026-12-24 00:10 Cairo: only unblocked item was #26 (clean, CI+Vercel green). Applying app_errors to dev timed out AGAIN on the Supabase confirmation prompt (nobody to answer); not retried. #26 stays draft. No lock taken, no report (before 03:00). Daily report due on first run after 03:00.
-2026-12-23 18:10Z: dev insert check on support_messages passed (Supabase worked, no prompt); #30 marked ready and squash-merged (live: help page + support form, Telegram forward off until Omar sets env). Report goes in the daily message after 03:00 12-24. #22/#26 still wait on Omar. Lock not needed.
-## RESUME NOTE (Ops, 2026-12-21 04:10 Cairo) - usage limit may hit; continue immediately on return
-In flight (branches pushed or in progress, PRs may be open): agent/M1-T13 (core-loop e2e gate), agent/M2-T01 (signup tenant+trial), agent/M2-T02 (RLS policies).
-For each PR: review diff vs PLAN card, wait CI+Vercel green and mergeable_state clean, apply its migration to dev project gaqfxzgxuovtozuqrnmp ONLY and verify on real DB (DO block + RAISE EXCEPTION pattern), then squash-merge via gh api. M2-T02 needs a 2-tenant isolation test on dev.
-Next after those: M1-T11 (inbox realtime, needs RLS), M2-T03, M2-T04, M2-T05, then M3, M4. M1-T10 blocked on Meta/Omar.
-Not applied on dev: 20261222_outbox_cron.sql (needs Vault secrets app_url, cron_secret from Omar).
-Omar to-dos: repo private, Meta verification, Vault secrets + Vercel envs, check docker-compose password (commit 27dddad).
-Report to Omar in Egyptian Arabic, child-simple, numbered steps.
+2026-12-25 ~08:10 Cairo: #35 M4-T02 reviewed, verified columns/FK on dev (read-only SQL, 7-day data all zero so 0=0), CI+Vercel green, clean -> squash-merged (admin-only, no migration). Nothing else unblocked (M5-T03 needs Omar direction, M1-T14 needs OpenWA host, M3-T04 needs private repo). Immediate merge message sent; daily report already sent 03:10.
+2026-12-24: #26 app_errors apply timed out on Supabase prompt 3x (later applied by Omar). Earlier history: see git log.
