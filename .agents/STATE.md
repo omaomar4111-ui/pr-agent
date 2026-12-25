@@ -32,7 +32,7 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - 2026-12-25 hardening pass: client roles read-only (20270102), response headers, receipt checks, quantity limits, prompt rules. Applied on dev; the future production DB needs every migration.
 
 ## Run lock
-RUN LOCK: 2026-12-25T01:12Z
+RUN LOCK: none
 
 ## Open PRs
 #22 M2-T05 closed (check outcome).
@@ -62,6 +62,7 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
+2026-12-25 03:10 Cairo: no open PRs; main CI green. M4-T01 obsolete (pilot_applications unused, self-signup exists). Dispatched M4-T02 -> draft PR #35 (owner metrics panel, mocked DB only; needs dev data comparison before merge). Others wait on Omar (M5-T03 direction, M1-T14 OpenWA host, M3-T04 private repo). Daily report sent.
 2026-12-24 03:10 Cairo: no lock needed. #26 clean+green but app_errors apply to dev timed out a 3rd time (Supabase confirm prompt, nobody answers; not retried). #22 waits Omar (billing). M4-T01/T02 wait on #22; M3-T04 waits private repo; M5-T03 waits Omar direction pick. Nothing dispatched. Daily report sent.
 2026-12-24 00:10 Cairo: only unblocked item was #26 (clean, CI+Vercel green). Applying app_errors to dev timed out AGAIN on the Supabase confirmation prompt (nobody to answer); not retried. #26 stays draft. No lock taken, no report (before 03:00). Daily report due on first run after 03:00.
 2026-12-23 18:10Z: dev insert check on support_messages passed (Supabase worked, no prompt); #30 marked ready and squash-merged (live: help page + support form, Telegram forward off until Omar sets env). Report goes in the daily message after 03:00 12-24. #22/#26 still wait on Omar. Lock not needed.

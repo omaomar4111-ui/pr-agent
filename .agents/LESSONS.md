@@ -30,3 +30,4 @@
 - 2026-12-23 Omar rule: every report must include the live site link (https://pr-agent.vercel.app) and say exactly which changes are live vs not merged.
 - 2026-12-23 Plan edit (Ops): M5-T01 minimal redesign (#32) reverted by Omar (looked ugly); added M5-T03 futuristic dark redesign, shared tokens public+app. Reason: Omar liked the dark look, disliked AI tells.
 - 2026-12-24 Plan edit (Ops): added M0-T04b (Omar hosts OpenWA) and M1-T14 (OpenWaProvider, flagged off). Reason: Omar asked for OpenWA as unofficial channel and approved it; official Cloud API stays default for first merchant.
+- 2026-12-25 Plan note (Ops): M4-T01 (pilot_applications to tenant) dropped as obsolete: self-signup + owner panel replaced it. Reason: shortest path to first merchant.
