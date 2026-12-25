@@ -1,15 +1,15 @@
 import { geminiGenerationConfig, geminiText, geminiUrl } from '@/lib/ai/models';
 
 /** Gemini text completion (the only LLM caller for inbound replies). Injected into generateReply so tests use a fake. */
-export type LlmFn = (args: { system: string; history: Array<{ sender_type: string; content: string }> }) => Promise<string>;
+export type LlmFn = (args: { system: string; history: Array<{ sender_type: string; content: string }>; timeoutMs?: number }) => Promise<string>;
 
 const TIMEOUT_MS = 8000;
 
-export const geminiComplete: LlmFn = async ({ system, history }) => {
+export const geminiComplete: LlmFn = async ({ system, history, timeoutMs }) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('llm not configured');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs ?? TIMEOUT_MS);
   try {
     const res = await fetch(geminiUrl(), {
       method: 'POST',

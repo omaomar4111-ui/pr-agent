@@ -16,7 +16,7 @@ export const geminiUrl = (): string =>
  */
 export function geminiGenerationConfig(extra: { responseMimeType?: string } = {}): Record<string, unknown> {
   return {
-    maxOutputTokens: 2048,
+    maxOutputTokens: 4096,
     // thinkingLevel exists from Gemini 3 on; older models reject it.
     ...(/^gemini-([3-9]|\d\d)/.test(geminiModel()) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
     ...extra,
