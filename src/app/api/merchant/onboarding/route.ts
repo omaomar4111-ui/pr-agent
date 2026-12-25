@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
+import { industryValue, MAX_CUSTOM_INDUSTRY } from '@/lib/ai/industryPacks';
 import { composeRules, isTone } from '@/lib/ai/tone';
 import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, readJson } from '@/lib/apiAuth';
 
@@ -9,6 +10,8 @@ const PAYMENT_LABELS: Record<string, string> = { instapay: 'إنستاباي', c
 export interface MerchantOnboardingPayload {
   storeName: string;
   industry: string;
+  /** The merchant's own words when the trade is not in the list. */
+  customIndustry?: string;
   defaultShippingCost?: number;
   paymentMethods?: string[];
   instapayAddress?: string;
@@ -37,7 +40,8 @@ export async function POST(req: NextRequest) {
     const b = (await readJson(req)) as MerchantOnboardingPayload | null;
     if (!b) return invalidRequest();
     const storeName = cleanText(b.storeName, 200);
-    const industry = cleanText(b.industry, 100);
+    const picked = cleanText(b.industry, 100);
+    const industry = picked === 'general' ? industryValue('general', cleanText(b.customIndustry, MAX_CUSTOM_INDUSTRY) ?? '') : picked;
     if (!storeName || !industry) {
       return NextResponse.json(
         { success: false, error: 'اسم المتجر والمجال مطلوبين لإتمام إعداد الحساب' },

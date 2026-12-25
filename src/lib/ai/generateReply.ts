@@ -1,7 +1,8 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { reserveCredits, releaseCredits, type ReserveResult } from '@/lib/creditLedger';
 import { buildSystemPrompt } from '@/lib/ai/buildSystemPrompt';
-import { geminiComplete, type LlmFn } from '@/lib/ai/gemini';
+import { complete } from '@/lib/ai/complete';
+import type { LlmFn } from '@/lib/ai/gemini';
 
 export type GenerateReplyStatus = 'queued' | 'handoff' | 'no_credits' | 'skipped';
 export type GenerateReplyFn = (conversationId: string, triggerMessageId: string) => Promise<{ status: GenerateReplyStatus }>;
@@ -95,5 +96,5 @@ export function createGenerateReply(deps: GenerateReplyDeps): GenerateReplyFn {
 /** Safe default used by processInbound: never throws, so an inbound message is never lost. Logs ids only. */
 export const generateReply: GenerateReplyFn = (conversationId, triggerMessageId) =>
   createGenerateReply({
-    client: supabaseAdmin, reserveCredits, releaseCredits, buildSystemPrompt, llm: geminiComplete,
+    client: supabaseAdmin, reserveCredits, releaseCredits, buildSystemPrompt, llm: complete,
   })(conversationId, triggerMessageId);

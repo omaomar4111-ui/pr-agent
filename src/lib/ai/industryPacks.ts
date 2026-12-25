@@ -66,12 +66,15 @@ export const INDUSTRY_PACKS: Record<IndustryKey, IndustryPack> = {
     hasShipping: false,
   },
   general: {
-    label: 'نشاط آخر',
-    role: 'مساعد مبيعات لمتجر',
-    goal: 'الرد على استفسارات العميل ومساعدته يطلب.',
-    collect: ['الطلب والكمية', 'الاسم', 'العنوان', 'رقم الموبايل'],
-    rules: [],
-    listTitle: 'المنتجات المتاحة',
+    label: 'مجال تاني',
+    role: 'مساعد مبيعات وخدمة عملاء',
+    goal: 'الرد على أسئلة العميل، وتسجيل طلبه أو حجزه.',
+    collect: ['لو منتج: المطلوب والكمية، الاسم، العنوان، رقم الموبايل', 'لو خدمة أو حجز: الخدمة، المعاد المناسب، الاسم، رقم الموبايل'],
+    rules: [
+      'اتكلم في مجال المتجر ده بس، بالمعلومات المكتوبة أعلاه.',
+      'لا تشخّص أي حالة ولا تنصح بعلاج أو دواء أو جرعة، ولا تدي رأي قانوني أو مالي. السؤال ده يرد عليه الفريق: اكتب فقط [HANDOVER].',
+    ],
+    listTitle: 'المنتجات والخدمات والأسعار',
     hasShipping: true,
   },
 };
@@ -89,4 +92,21 @@ export function resolveIndustry(value: string | null | undefined): IndustryKey {
   const v = (value ?? '').trim().toLowerCase();
   if ((INDUSTRY_KEYS as readonly string[]).includes(v)) return v as IndustryKey;
   return ALIASES.find(([, re]) => re.test(v))?.[0] ?? 'general';
+}
+
+/** Marks words the merchant typed, so "دكتور موبايلات" is never read as a clinic by the matchers above. */
+const TYPED = 'other:';
+export const MAX_CUSTOM_INDUSTRY = 100;
+
+/** What tenant_settings.industry stores: a listed key, or the merchant's own words for any other trade. */
+export function industryValue(key: IndustryKey, custom: string): string {
+  const words = custom.replace(/\s+/g, ' ').trim();
+  return key === 'general' && words ? TYPED + words : key;
+}
+
+export function readIndustry(value: string | null | undefined): { key: IndustryKey; custom: string } {
+  const v = (value ?? '').trim();
+  if (v.startsWith(TYPED)) return { key: 'general', custom: v.slice(TYPED.length) };
+  const key = resolveIndustry(v);
+  return { key, custom: key === 'general' && v !== 'general' ? v : '' };
 }

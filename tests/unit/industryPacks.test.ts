@@ -15,7 +15,7 @@ vi.mock('@/lib/supabaseClient', () => ({
 }));
 
 import { buildSystemPrompt } from '@/lib/ai/buildSystemPrompt';
-import { INDUSTRY_KEYS, INDUSTRY_PACKS, resolveIndustry } from '@/lib/ai/industryPacks';
+import { INDUSTRY_KEYS, INDUSTRY_PACKS, industryValue, readIndustry, resolveIndustry } from '@/lib/ai/industryPacks';
 
 const prompt = async (value: string | null) => {
   industry = value;
@@ -94,5 +94,29 @@ describe('industry packs', () => {
     expect(resolveIndustry('منتجات طبيعية')).toBe('general');
     expect(resolveIndustry('beauty')).toBe('general');
     expect(resolveIndustry(undefined)).toBe('general');
+  });
+});
+
+describe('any other trade', () => {
+  it('keeps the words the merchant typed and never guesses a pack from them', async () => {
+    const saved = industryValue('general', '  دكتور   موبايلات\nوصيانة ');
+    expect(readIndustry(saved)).toEqual({ key: 'general', custom: 'دكتور موبايلات وصيانة' });
+    const p = await prompt(saved);
+    common(p);
+    expect(p).toContain('مجال المتجر: دكتور موبايلات وصيانة\n');
+    expect(p).not.toContain('حجز موعد فقط');
+  });
+
+  it('serves goods and services alike, and stays careful with health questions', async () => {
+    const p = await prompt(industryValue('general', 'صيدلية بيطرية'));
+    for (const w of ['لو منتج', 'لو خدمة أو حجز', 'لا تشخّص']) expect(p).toContain(w);
+  });
+
+  it('ignores typed words once a listed trade is picked', () => {
+    expect(industryValue('gym', 'أي كلام')).toBe('gym');
+    expect(industryValue('general', '')).toBe('general');
+    expect(readIndustry('ملابس')).toEqual({ key: 'general', custom: 'ملابس' });
+    expect(readIndustry('general')).toEqual({ key: 'general', custom: '' });
+    expect(readIndustry(null)).toEqual({ key: 'general', custom: '' });
   });
 });

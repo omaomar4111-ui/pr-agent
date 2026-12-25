@@ -68,6 +68,13 @@ describe('assistant settings', () => {
     expect((await patchAssistant(req({ industry: 'zzz', tone: 'friendly_egyptian' }))).status).toBe(400);
     expect((await patchAssistant(req({ industry: 'gym', tone: 'zzz' }))).status).toBe(400);
   });
+  it('saves and reads back a trade that is not in the list', async () => {
+    const body = { industry: 'general', customIndustry: 'محل ورد', tone: 'friendly_egyptian', instructions: '', shippingPolicy: '', paymentPolicy: '' };
+    expect((await patchAssistant(req(body))).status).toBe(200);
+    h.rows.tenant_settings = h.calls.find((c) => c.table === 'tenant_settings').v;
+    expect((await (await getAssistant()).json()).assistant).toMatchObject({ industry: 'general', customIndustry: 'محل ورد' });
+    expect((await patchAssistant(req({ ...body, customIndustry: 'x'.repeat(101) }))).status).toBe(400);
+  });
   it('reads as on before the first visitor', async () => {
     expect((await (await getAssistant()).json()).assistant.webChatEnabled).toBe(true);
   });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, randomInt } from "crypto";
 import { Resend } from "resend";
+import { logError } from "@/lib/observability/logger";
 import nodemailer from "nodemailer";
 import { rateLimit } from "@/lib/rateLimit";
 import { otpStore, OtpStoreError } from "@/lib/auth/otpStore";
@@ -174,6 +175,7 @@ export async function POST(req: Request) {
 
     if (!deliverySuccess && process.env.NODE_ENV === "production") {
       console.error("[otp] delivery failed:", isPhone ? "sms" : "email", isPhone ? "" : providerNotice || "email_provider_not_configured");
+      await logError("otp_delivery_failed", providerNotice || "not_configured", { route: "/api/auth/otp" });
       return NextResponse.json(
         { error: "معرفناش نبعت الكود دلوقتي، جرب تاني بعد شوية.", code: "otp_delivery_failed" },
         { status: 502 }

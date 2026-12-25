@@ -4,6 +4,7 @@
  * ai.google.dev/gemini-api/docs/deprecations and console.groq.com/docs/deprecations (Dec 2026).
  */
 export const geminiModel = (): string => process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+export const claudeModel = (): string => process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 export const groqModel = (): string => process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 
 export const geminiUrl = (): string =>

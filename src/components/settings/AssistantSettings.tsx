@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { INDUSTRY_KEYS, INDUSTRY_PACKS, type IndustryKey } from '@/lib/ai/industryPacks';
+import { INDUSTRY_KEYS, INDUSTRY_PACKS, MAX_CUSTOM_INDUSTRY, type IndustryKey } from '@/lib/ai/industryPacks';
 import { TONE_KEYS, TONES, type Tone } from '@/lib/ai/tone';
 import { toast } from '@/components/ui/Toast';
 
 interface Assistant {
   industry: IndustryKey;
+  customIndustry: string;
   tone: Tone;
   instructions: string;
   shippingPolicy: string;
@@ -71,6 +72,12 @@ export function AssistantSettings() {
             {TONE_KEYS.map((k) => <option key={k} value={k}>{TONES[k].label}</option>)}
           </select>
         </label>
+        {data.industry === 'general' && (
+          <label className="field-label sm:col-span-2">
+            محلك بيبيع أو بيقدم إيه؟
+            <input required maxLength={MAX_CUSTOM_INDUSTRY} value={data.customIndustry} onChange={(e) => setData({ ...data, customIndustry: e.target.value })} placeholder="مثال: محل ورد، صيانة تكييفات، مكتب محاسبة" className="field" />
+          </label>
+        )}
       </div>
       {([
         ['instructions', 'تعليمات للمساعد', 'مثال: مواعيدنا من 10 الصبح لـ 10 بالليل. العنوان: ...'],

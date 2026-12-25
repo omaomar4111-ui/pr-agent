@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { INDUSTRY_KEYS, resolveIndustry } from '@/lib/ai/industryPacks';
+import { INDUSTRY_KEYS, industryValue, MAX_CUSTOM_INDUSTRY, readIndustry } from '@/lib/ai/industryPacks';
 import { composeRules, isTone, parseRules } from '@/lib/ai/tone';
 import { forbidden, invalidRequest, readJson, sessionTenant, unauthorized } from '@/lib/apiAuth';
 import { supabaseAdmin } from '@/lib/supabaseClient';
@@ -20,10 +20,12 @@ export async function GET() {
   ]);
   if (settings.error || web.error) return NextResponse.json({ success: false, error: 'load_failed' }, { status: 500 });
   const s = settings.data;
+  const { key, custom } = readIndustry(s?.industry);
   return NextResponse.json({
     success: true,
     assistant: {
-      industry: resolveIndustry(s?.industry),
+      industry: key,
+      customIndustry: custom,
       ...parseRules(s?.rules),
       shippingPolicy: s?.shipping_policy ?? '',
       paymentPolicy: s?.payment_policy ?? '',
@@ -42,12 +44,13 @@ export async function PATCH(req: Request) {
     const instructions = text(b?.instructions);
     const shipping = text(b?.shippingPolicy);
     const payment = text(b?.paymentPolicy);
-    if (!b || !INDUSTRY_KEYS.includes(b.industry) || !isTone(b.tone) || instructions === null || shipping === null || payment === null) return invalidRequest();
+    const custom = text(b?.customIndustry);
+    if (!b || !INDUSTRY_KEYS.includes(b.industry) || !isTone(b.tone) || instructions === null || shipping === null || payment === null || custom === null || custom.length > MAX_CUSTOM_INDUSTRY) return invalidRequest();
 
     const saved = await supabaseAdmin.from('tenant_settings').upsert(
       {
         tenant_id: ctx.tenantId,
-        industry: b.industry,
+        industry: industryValue(b.industry, custom),
         rules: composeRules(b.tone, instructions),
         shipping_policy: shipping || null,
         payment_policy: payment || null,

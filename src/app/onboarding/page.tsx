@@ -1,6 +1,6 @@
 'use client';
 
-import { INDUSTRY_KEYS, INDUSTRY_PACKS, type IndustryKey } from '@/lib/ai/industryPacks';
+import { INDUSTRY_KEYS, INDUSTRY_PACKS, MAX_CUSTOM_INDUSTRY, type IndustryKey } from '@/lib/ai/industryPacks';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -44,6 +44,7 @@ export default function MerchantOnboardingWizard() {
   // Step 1: Store & Industry
   const [storeName, setStoreName] = useState('');
   const [industry, setIndustry] = useState<IndustryKey>('general');
+  const [customIndustry, setCustomIndustry] = useState('');
 
   // Step 2: Shipping & Payment Rules
   const [defaultShippingCost, setDefaultShippingCost] = useState('');
@@ -70,6 +71,10 @@ export default function MerchantOnboardingWizard() {
         toast('error', 'اكتب اسم المحل الأول');
         return;
       }
+      if (industry === 'general' && !customIndustry.trim()) {
+        toast('error', 'اكتب محلك بيبيع أو بيقدم إيه');
+        return;
+      }
       setStep(2);
     } else if (step === 2) {
       setStep(3);
@@ -87,6 +92,7 @@ export default function MerchantOnboardingWizard() {
         body: JSON.stringify({
           storeName,
           industry,
+          customIndustry,
           defaultShippingCost:
             INDUSTRY_PACKS[industry].hasShipping && defaultShippingCost !== '' ? Number(defaultShippingCost) : undefined,
           paymentMethods,
@@ -133,7 +139,7 @@ export default function MerchantOnboardingWizard() {
 
         <div className="sheet p-5 md:p-8">
           {step === 1 && (
-            <form onSubmit={handleNextStep} className="space-y-6">
+            <form onSubmit={handleNextStep} noValidate className="space-y-6">
               <h1 className="text-3xl md:text-4xl">محلك اسمه إيه وبيعمل إيه؟</h1>
               <label className="field-label">
                 اسم المحل
@@ -147,6 +153,12 @@ export default function MerchantOnboardingWizard() {
                   ))}
                 </div>
               </fieldset>
+              {industry === 'general' && (
+                <label className="field-label">
+                  محلك بيبيع أو بيقدم إيه؟
+                  <input type="text" name="customIndustry" required maxLength={MAX_CUSTOM_INDUSTRY} value={customIndustry} onChange={(e) => setCustomIndustry(e.target.value)} placeholder="مثال: محل ورد، صيانة تكييفات، مكتب محاسبة" className="field" />
+                </label>
+              )}
               <p className="note">شغل المساعد عندك: {INDUSTRY_PACKS[industry].goal}</p>
               <button type="submit" className="btn btn-pen btn-lg w-full">كمّل</button>
             </form>

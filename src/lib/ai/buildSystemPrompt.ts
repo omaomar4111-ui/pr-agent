@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { parseRules, TONES } from '@/lib/ai/tone';
-import { INDUSTRY_PACKS, resolveIndustry } from '@/lib/ai/industryPacks';
+import { INDUSTRY_PACKS, readIndustry } from '@/lib/ai/industryPacks';
 
 interface SettingsRow {
   industry?: string | null;
@@ -40,7 +40,7 @@ export async function buildSystemPrompt(tenantId: string): Promise<string> {
   const s = (settingsRes.data ?? {}) as SettingsRow;
   const products = ((productsRes.data ?? []) as ProductRow[]);
 
-  const key = resolveIndustry(s.industry);
+  const { key, custom } = readIndustry(s.industry);
   const pack = INDUSTRY_PACKS[key];
   const { tone, instructions } = parseRules(s.rules);
   const lines: string[] = [
@@ -49,9 +49,7 @@ export async function buildSystemPrompt(tenantId: string): Promise<string> {
     `هدفك: ${pack.goal}\nاجمع البيانات دي، سؤال أو اتنين في المرة: ${pack.collect.join('؛ ')}.\n` +
       'لما البيانات تكمل لخّصها للعميل واسأله يأكد. متقولش إن الحجز أو الطلب اتأكد. بعد ما يأكد اكتب فقط: [HANDOVER] عشان الفريق يكمل.',
   ];
-  if (s.industry) {
-    lines.push(`مجال المتجر: ${key === 'general' && s.industry !== 'general' ? s.industry : pack.label}`);
-  }
+  if (custom || key !== 'general') lines.push(`مجال المتجر: ${custom || pack.label}`);
   if (instructions) lines.push(`قواعد التاجر:\n${instructions}`);
 
   if (products.length) {
