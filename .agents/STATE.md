@@ -56,6 +56,7 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
+2026-12-25 13:10Z idle run: errors 24h = 1 llm timeout + 1 mail EAUTH (fixed by new password, later codes sent ok); 0 dead outbox; no open PRs; no unblocked task. Site 200 check not possible from cloud proxy (host blocked).
 2026-12-25 04:10Z: Omar marked #35 ready; ran its 6 SQL checks on dev (read only, all valid, all zeros: no data in last 7 days); CI+Vercel green; squash-merged #35 (M4-T02, /admin/metrics owner only). Not compared on non-zero data yet.
 2026-12-25 ~08:10 Cairo: #35 M4-T02 reviewed, verified columns/FK on dev (read-only SQL, 7-day data all zero so 0=0), CI+Vercel green, clean -> squash-merged (admin-only, no migration). Nothing else unblocked (M5-T03 needs Omar direction, M1-T14 needs OpenWA host, M3-T04 needs private repo). Immediate merge message sent; daily report already sent 03:10.
 2026-12-24: #26 app_errors apply timed out on Supabase prompt 3x (later applied by Omar). Earlier history: see git log.
