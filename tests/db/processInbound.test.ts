@@ -122,6 +122,26 @@ describe('processInbound', () => {
     expect(fx.t.audit_logs[0].metadata.reason).toBe('abusive_language');
   });
 
+  it('a bad caption is dropped like bad text', async () => {
+    const r = await make()('cloud_api', [msg({ kind: 'image', text: 'احتيال', mediaRef: 'm1' })]);
+    expect(r.dropped).toBe(1);
+    expect(fx.t.messages).toHaveLength(0);
+  });
+
+  it('a stop word in a caption opts out and is not answered', async () => {
+    const optOut = vi.fn(async () => {});
+    const p = createProcessInbound({ client: fx.client, resolve: resolve as any, enqueueReply: enqueue as any, optOut, recordContact: async () => ({ status: 'ok' as const, isNew: true, activeCount: 1, maxContacts: 100, usageWarning: false }) });
+    await p('cloud_api', [msg({ kind: 'image', text: 'stop', mediaRef: 'm1' })]);
+    expect(optOut).toHaveBeenCalledTimes(1);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('a photo with words is answered and does not ask for a human', async () => {
+    await make()('cloud_api', [msg({ kind: 'image', text: '(صورة)', mediaRef: 'm1' })]);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(fx.t.conversations[0].needs_human).toBeUndefined();
+  });
+
   it('throws on DB error so the webhook returns 500', async () => {
     const bad = { from: () => { throw new Error('db down'); } } as any;
     const p = createProcessInbound({ client: bad, resolve: resolve as any, enqueueReply: enqueue as any, recordContact: async () => ({ status: 'ok' as const, isNew: true, activeCount: 1, maxContacts: 100, usageWarning: false }) });

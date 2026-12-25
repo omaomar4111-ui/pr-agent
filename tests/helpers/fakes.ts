@@ -6,7 +6,7 @@ const UNIQUE: Record<string, string[]> = {
   payments: ['tenant_id', 'transaction_reference'],
 };
 
-/** In-memory Postgres stand-in: filters, unique indexes (23505), upsert, and the two RPCs mirroring the SQL. */
+/** In-memory Postgres stand-in: filters, unique indexes (23505), upsert, and the RPCs mirroring the SQL. */
 export function createFakeDb() {
   const t: Record<string, Row[]> = { customers: [], conversations: [], messages: [], audit_logs: [], outbox: [], orders: [], payments: [], tenants: [], channel_connections: [] };
   let seq = 0;
@@ -86,9 +86,23 @@ export function createFakeDb() {
       return { data: conv.id, error: null };
     }
     if (name === 'claim_outbox_batch') {
-      const due = t.outbox.filter((o) => ['pending', 'retry'].includes(o.status) && new Date(o.next_attempt_at) <= new Date()).slice(0, a.p_limit);
-      due.forEach((o) => { o.status = 'sending'; o.attempts += 1; });
+      const stale = Date.now() - 5 * 60_000;
+      const due = t.outbox.filter((o) => (['pending', 'retry'].includes(o.status) && new Date(o.next_attempt_at) <= new Date())
+        || (o.status === 'sending' && Date.parse(o.updated_at) < stale)).slice(0, a.p_limit);
+      due.forEach((o) => { o.status = 'sending'; o.attempts += 1; o.updated_at = new Date().toISOString(); });
       return { data: due.map((o) => ({ ...o })), error: null };
+    }
+    if (name === 'claim_unanswered') {
+      const due = t.messages.filter((m) => {
+        const age = Date.now() - Date.parse(m.created_at);
+        const conv = t.conversations.find((c) => c.id === m.conversation_id);
+        return m.sender_type === 'customer' && !m.answer_tried_at && !!m.content && age >= 90_000 && age <= 30 * 60_000
+          && conv?.status === 'open' && conv.ai_enabled === true
+          && t.customers.find((c) => c.id === conv.customer_id)?.opted_out === false
+          && !t.messages.some((l) => (l.conversation_id === m.conversation_id && l.seq > m.seq) || l.reply_to_message_id === m.id);
+      }).slice(0, a.p_limit);
+      due.forEach((m) => { m.answer_tried_at = new Date().toISOString(); });
+      return { data: due.map((m) => ({ message_id: m.id, conversation_id: m.conversation_id, tenant_id: t.conversations.find((c) => c.id === m.conversation_id)!.tenant_id })), error: null };
     }
     return { data: null, error: { message: 'unknown rpc' } };
   };

@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { drainOutbox } from '@/lib/outbox/drain';
+import { sweepUnanswered } from '@/lib/inbound/sweepUnanswered';
 import { logError } from '@/lib/observability/logger';
 
 export const maxDuration = 60;
@@ -16,6 +17,7 @@ function authorized(req: Request): boolean {
 async function run(req: Request): Promise<Response> {
   if (!authorized(req)) return new Response('unauthorized', { status: 401 });
   try {
+    await sweepUnanswered();
     const r = await drainOutbox({ limit: 25 });
     return Response.json(r);
   } catch (e) {

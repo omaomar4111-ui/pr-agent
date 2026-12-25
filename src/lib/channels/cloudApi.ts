@@ -7,6 +7,16 @@ const GRAPH = 'https://graph.facebook.com/v26.0';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null;
+/** Reactions and notices, not something to answer. */
+const SKIP = new Set(['reaction', 'system', 'unsupported', 'ephemeral', 'request_welcome']);
+
+/** The words on the button or list row the customer pressed. */
+function pressed(m: Obj): string | undefined {
+  const i = isObj(m.interactive) ? m.interactive : {};
+  const r = isObj(i.button_reply) ? i.button_reply : isObj(i.list_reply) ? i.list_reply : null;
+  const title = m.type === 'button' && isObj(m.button) ? m.button.text : m.type === 'interactive' ? r?.title : undefined;
+  return typeof title === 'string' && title ? title : undefined;
+}
 
 export const cloudApiProvider: ChannelProvider = {
   kind: 'cloud_api',
@@ -32,19 +42,21 @@ export const cloudApiProvider: ChannelProvider = {
         const channelExternalId = String(meta.phone_number_id ?? '');
         const contacts = Array.isArray(value.contacts) ? value.contacts : [];
         for (const m of value.messages) {
-          if (!isObj(m) || !m.id || !m.from || m.type === 'reaction') continue;
+          if (!isObj(m) || !m.id || !m.from || SKIP.has(String(m.type))) continue;
           const from = String(m.from);
           const contact = contacts.find((c) => isObj(c) && c.wa_id === from);
           const name = isObj(contact) && isObj(contact.profile) ? contact.profile.name : undefined;
           const type = String(m.type);
+          const choice = pressed(m);
           const msg: InboundMessage = {
             providerMessageId: String(m.id),
             externalUserId: from,
-            kind: type === 'text' ? 'text' : type === 'image' ? 'image' : type === 'audio' ? 'audio' : 'other',
+            kind: type === 'text' || choice ? 'text' : type === 'image' ? 'image' : type === 'audio' ? 'audio' : 'other',
             receivedAt: new Date(Number(m.timestamp) * 1000 || Date.now()),
             channelExternalId,
           };
           if (typeof name === 'string') msg.externalUserName = name;
+          if (choice) msg.text = choice;
           if (type === 'text' && isObj(m.text)) msg.text = String(m.text.body ?? '');
           if (type === 'image' && isObj(m.image)) {
             msg.mediaRef = String(m.image.id ?? '');

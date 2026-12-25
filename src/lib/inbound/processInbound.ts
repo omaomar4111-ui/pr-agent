@@ -60,7 +60,7 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
         result.dropped++;
         continue;
       }
-      if (m.kind === 'text' && m.text) {
+      if (m.text) { // captions too
         const safety = isMessageSafe(m.text);
         if (!safety.safe) {
           await audit(deps, provider, m, safety.reason ?? 'moderation', conn.tenantId);
@@ -129,12 +129,12 @@ export function createProcessInbound(deps: InboundDeps): ProcessInboundFn {
 
       const upd = await deps.client
         .from('conversations')
-        .update({ last_message_at: new Date().toISOString(), ...(m.kind === 'text' ? {} : { needs_human: true }) })
+        .update({ last_message_at: new Date().toISOString(), ...(m.kind === 'text' || m.text ? {} : { needs_human: true }) })
         .eq('id', conversationId);
       if (upd.error) fail('conversation update', upd.error);
 
       // Stop words opt out of messaging channels only; the web chat never messages anyone first.
-      if (provider !== 'web' && m.kind === 'text' && m.text && isOptOutText(m.text)) {
+      if (provider !== 'web' && m.text && isOptOutText(m.text)) {
         const optOut = deps.optOut ?? ((id: string) => applyOptOut(deps.client, id, releaseCredits));
         await optOut(cust.data.id);
         continue; // a stop word is never answered
