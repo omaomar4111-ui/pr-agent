@@ -3,6 +3,13 @@ import { cleanDetails, priceText } from '@/lib/catalog/details';
 import { matchOptions } from '@/components/SuggestInput';
 import { createAssist } from '@/lib/catalog/assist';
 import { normKey } from '@/lib/catalog/normKey';
+import { assist as shared, learnTrade } from '@/lib/catalog/store';
+import { splitList } from '@/components/OfferEditor';
+import { rateLimit } from '@/lib/rateLimit';
+
+vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn() }));
+vi.mock('@/lib/ai/complete', () => ({ complete: vi.fn() }));
+vi.mock('@/lib/supabaseClient', () => ({ supabaseAdmin: {} }));
 
 const llm = vi.fn();
 const store = new Map<string, unknown>();
@@ -37,6 +44,33 @@ describe('learning a trade', () => {
     await expect(assist.trade('x')).rejects.toThrow();
     expect(cache.set).not.toHaveBeenCalledWith('trade', 'x', expect.anything());
   });
+});
+
+describe('learning a trade from the settings', () => {
+  const req = new Request('http://localhost/x');
+  const trade = vi.spyOn(shared, 'trade');
+  beforeEach(() => { trade.mockReset(); vi.mocked(rateLimit).mockReset().mockResolvedValue(null); });
+  it('is limited per store, and closed when the limiter is down', async () => {
+    trade.mockResolvedValue({ ...profile, listed: true });
+    await learnTrade(req, 't1', 'محل ورد');
+    expect(rateLimit).toHaveBeenCalledWith(req, { route: 'catalog.trade', subject: 't1', max: 10, windowSeconds: 86_400, failMode: 'closed' });
+    expect(trade).toHaveBeenCalledWith('محل ورد');
+  });
+  it('does not call the AI over the limit', async () => {
+    vi.mocked(rateLimit).mockResolvedValue({ status: 429 } as never);
+    await learnTrade(req, 't1', 'محل ورد');
+    expect(trade).not.toHaveBeenCalled();
+  });
+  it('never throws', async () => {
+    trade.mockRejectedValue(new Error('down'));
+    await expect(learnTrade(req, 't1', 'x')).resolves.toBeUndefined();
+    vi.mocked(rateLimit).mockRejectedValue(new Error('down'));
+    await expect(learnTrade(req, 't1', 'x')).resolves.toBeUndefined();
+  });
+});
+
+it('splits typed sizes and colours on both commas', () => {
+  expect(splitList(' S، M,L ,، ')).toEqual(['S', 'M', 'L']);
 });
 
 describe('questions about one service', () => {

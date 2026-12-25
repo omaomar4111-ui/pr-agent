@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { answersText, cleanDetails, type Details } from '@/lib/catalog/details';
+import { cleanDetails, type Details } from '@/lib/catalog/details';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { sessionTenant, unauthorized, forbidden, cleanText, invalidRequest, isUuid, readJson, canWrite } from '@/lib/apiAuth';
 
@@ -61,7 +61,7 @@ function parseProduct(body: Record<string, unknown>) {
   // price is numeric(10,2) in the database
   if (!name || !priced || !(price < 100_000_000) || !category || !sizes || !colors
     || typeof description !== 'string' || description.length > 5000) return null;
-  return { name, price, category, sizes, colors, description: description.trim() || answersText(details.answers), details, in_stock: body.inStock !== false };
+  return { name, price, category, sizes, colors, description: description.trim(), details, in_stock: body.inStock !== false };
 }
 
 export async function GET() {
