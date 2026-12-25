@@ -3,12 +3,17 @@ import { reserveCredits, releaseCredits, type ReserveResult } from '@/lib/credit
 import { buildSystemPrompt } from '@/lib/ai/buildSystemPrompt';
 import { complete } from '@/lib/ai/complete';
 import type { LlmFn } from '@/lib/ai/gemini';
+import { logError } from '@/lib/observability/logger';
+import { buildOrder, ORDER_MARKER, parseOrderReply, type ChatOrder } from '@/lib/orders/chatOrder';
+import type { ProductRow } from '@/lib/orders/pricing';
 
 export type GenerateReplyStatus = 'queued' | 'handoff' | 'no_credits' | 'skipped';
 export type GenerateReplyFn = (conversationId: string, triggerMessageId: string) => Promise<{ status: GenerateReplyStatus }>;
 
 /** Fixed message sent once when the AI cannot answer. */
 export const HANDOFF_TEXT = 'ثواني يا فندم، هحوّلك لحد من الفريق يكمل معاك.';
+/** Sent when the confirmed order was saved. The merchant still confirms it. */
+export const ORDER_TEXT = 'تمام يا فندم، سجلت طلبك. حد من الفريق هيراجعه ويأكده معاك هنا.';
 const HANDOVER_MARKER = '[HANDOVER]';
 const HISTORY_LIMIT = 10;
 
@@ -19,6 +24,7 @@ export interface GenerateReplyDeps {
   releaseCredits: (reservationId: string, reason: string) => Promise<void>;
   buildSystemPrompt: (tenantId: string) => Promise<string>;
   llm: LlmFn;
+  saveOrder?: (tenantId: string, conversationId: string, triggerId: string, order: ChatOrder) => Promise<void>;
 }
 
 function fail(what: string): never {
@@ -72,6 +78,17 @@ export function createGenerateReply(deps: GenerateReplyDeps): GenerateReplyFn {
     } catch {
       return handoff(tenantId, conversationId, triggerMessageId, reservationId, 'llm_failed');
     }
+    if (text.includes(ORDER_MARKER)) {
+      const order = parseOrderReply(text);
+      let saved = false;
+      try {
+        if (order && deps.saveOrder) { await deps.saveOrder(tenantId, conversationId, triggerMessageId, order); saved = true; }
+        else await logError('order_unreadable', 'assistant order could not be read', { tenantId });
+      } catch (e) {
+        await logError('order_save_failed', e, { tenantId });
+      }
+      return handoff(tenantId, conversationId, triggerMessageId, reservationId, 'order', saved ? ORDER_TEXT : HANDOFF_TEXT);
+    }
     if (text.includes(HANDOVER_MARKER)) {
       return handoff(tenantId, conversationId, triggerMessageId, reservationId, 'handover');
     }
@@ -86,15 +103,25 @@ export function createGenerateReply(deps: GenerateReplyDeps): GenerateReplyFn {
     }
   };
 
-  async function handoff(tenantId: string, conversationId: string, triggerId: string, reservationId: string, reason: string) {
+  async function handoff(tenantId: string, conversationId: string, triggerId: string, reservationId: string, reason: string, content = HANDOFF_TEXT) {
     await deps.releaseCredits(reservationId, reason);
-    await enqueue(tenantId, conversationId, triggerId, HANDOFF_TEXT, 'handoff');
+    await enqueue(tenantId, conversationId, triggerId, content, 'handoff');
     return { status: 'handoff' as const };
   }
+}
+
+/** The order takes the confirming message's id, so a retried message can never save it twice. */
+async function saveOrder(tenantId: string, conversationId: string, triggerId: string, order: ChatOrder): Promise<void> {
+  const products = await supabaseAdmin.from('products').select('id, name, price, in_stock').eq('tenant_id', tenantId);
+  if (products.error) fail('order products');
+  const { error } = await supabaseAdmin.from('orders').insert({
+    id: triggerId, tenant_id: tenantId, conversation_id: conversationId, ...buildOrder(order, (products.data ?? []) as ProductRow[]),
+  });
+  if (error && error.code !== '23505') fail('order insert');
 }
 
 /** Safe default used by processInbound: never throws, so an inbound message is never lost. Logs ids only. */
 export const generateReply: GenerateReplyFn = (conversationId, triggerMessageId) =>
   createGenerateReply({
-    client: supabaseAdmin, reserveCredits, releaseCredits, buildSystemPrompt, llm: complete,
+    client: supabaseAdmin, reserveCredits, releaseCredits, buildSystemPrompt, llm: complete, saveOrder,
   })(conversationId, triggerMessageId);

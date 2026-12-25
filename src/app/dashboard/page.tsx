@@ -10,6 +10,7 @@ interface Order {
   id: string;
   customer: string;
   phone: string;
+  details: string;
   channel: string;
   items: string;
   total: number;
@@ -46,13 +47,26 @@ interface DashboardData {
 
 const STATUS: Record<string, string> = {
   new: 'جديد',
+  needs_review: 'راجعه',
+  pending: 'مستني تأكيدك',
   pending_payment: 'مستني الدفع',
+  confirmed: 'اتأكد',
   verified: 'اتأكد',
   dispatched: 'اتشحن',
-  delivered: 'اتسلّم',
+  delivered: 'خلص',
   cancelled: 'اتلغى',
 };
-const FILTERS = ['all', 'new', 'pending_payment', 'verified', 'dispatched'];
+/** The one next step for an order in each state. */
+const NEXT: Record<string, [status: string, label: string]> = {
+  new: ['confirmed', 'أكّد الطلب'],
+  needs_review: ['confirmed', 'أكّد الطلب'],
+  pending: ['confirmed', 'أكّد الطلب'],
+  confirmed: ['delivered', 'خلّصته'],
+  verified: ['delivered', 'خلّصته'],
+  dispatched: ['delivered', 'خلّصته'],
+};
+const WAITING = ['new', 'needs_review', 'pending', 'pending_payment'];
+const FILTERS = ['all', 'new', 'needs_review', 'confirmed', 'delivered'];
 
 export default function MerchantDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -111,6 +125,19 @@ export default function MerchantDashboard() {
     }
   };
 
+  const setStatus = async (orderId: string, status: string) => {
+    setApprovingId(orderId);
+    try {
+      const res = await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId, status }) });
+      if (!res.ok) throw new Error('update_failed');
+      await load();
+    } catch {
+      toast('error', 'معرفناش نغيّر حالة الطلب، جرب تاني');
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
   const filteredOrders = data?.recentOrders?.filter((order: Order) => {
     const matchesTab = activeTab === 'all' || order.status === activeTab;
     const matchesSearch = 
@@ -138,7 +165,7 @@ export default function MerchantDashboard() {
             {([
               ['مبيعات النهارده', data.stats?.todayRevenue ?? 0, 'جنيه'],
               ['كل الطلبات', data.stats?.totalOrders ?? 0, ''],
-              ['مستني الدفع', data.stats?.pendingOrders ?? 0, ''],
+              ['مستني منك', data.stats?.pendingOrders ?? 0, ''],
             ] as const).map(([label, value, unit]) => (
               <div key={label} className="flex flex-col-reverse justify-end px-3 py-4 md:px-6">
                 <dt className="text-sm text-muted">{label}</dt>
@@ -172,7 +199,7 @@ export default function MerchantDashboard() {
           <section>
             <h2 className="mb-3 text-2xl">آخر الطلبات</h2>
             {!data.recentOrders?.length ? (
-              <p className="sheet p-5 text-muted">لسه مفيش طلبات متسجلة. أسئلة العملاء وطلباتهم هتلاقيها في صفحة المحادثات.</p>
+              <p className="sheet p-5 text-muted">لسه مفيش طلبات. لما عميل يأكد طلبه في الشات، هتلاقيه هنا.</p>
             ) : (
               <div className="sheet">
                 <div className="flex flex-col gap-3 border-b border-line p-3 md:flex-row md:items-center md:justify-between">
@@ -209,14 +236,25 @@ export default function MerchantDashboard() {
                           {order.customer || 'عميل من غير اسم'} <bdi dir="ltr" className="ms-2 text-sm font-normal text-muted">{order.phone}</bdi>
                         </p>
                         <p className="text-[0.9375rem]">{order.items}</p>
+                        {order.details && <p className="text-[0.9375rem]">{order.details}</p>}
                         <p className="text-sm text-muted">{order.date}</p>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className={`rounded-sm px-2 py-0.5 text-sm font-semibold ${order.status === 'pending_payment' || order.status === 'new' ? 'bg-carbon' : order.status === 'cancelled' ? 'bg-stamp-soft text-stamp' : 'bg-pen-soft text-pen'}`}>
+                        <span className={`rounded-sm px-2 py-0.5 text-sm font-semibold ${WAITING.includes(order.status) ? 'bg-carbon' : order.status === 'cancelled' ? 'bg-stamp-soft text-stamp' : 'bg-pen-soft text-pen'}`}>
                           {STATUS[order.status] ?? order.status}
                         </span>
-                        <span className="font-bold">{order.total.toLocaleString('en-US')} جنيه</span>
+                        <span className="font-bold">{order.total > 0 ? `${order.total.toLocaleString('en-US')} جنيه` : 'السعر عليك'}</span>
                       </div>
+                      {(NEXT[order.status] || WAITING.includes(order.status)) && (
+                        <div className="flex w-full gap-1 md:w-auto">
+                          {NEXT[order.status] && (
+                            <button onClick={() => setStatus(order.id, NEXT[order.status][0])} disabled={approvingId === order.id} className="btn btn-line">{NEXT[order.status][1]}</button>
+                          )}
+                          {WAITING.includes(order.status) && (
+                            <button onClick={() => setStatus(order.id, 'cancelled')} disabled={approvingId === order.id} className="btn btn-stamp">إلغاء</button>
+                          )}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

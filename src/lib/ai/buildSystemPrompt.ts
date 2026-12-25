@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { parseRules, TONES } from '@/lib/ai/tone';
+import { ORDER_FORMAT } from '@/lib/orders/chatOrder';
 import { INDUSTRY_PACKS, readIndustry } from '@/lib/ai/industryPacks';
 
 interface SettingsRow {
@@ -47,7 +48,7 @@ export async function buildSystemPrompt(tenantId: string): Promise<string> {
     `أنت ${pack.role}. ${TONES[tone].style}، مختصر ومهذب.`,
     'في أول رد، ولو حد سألك، وضّح إن ده رد آلي (مساعد آلي) مش موظف.',
     `هدفك: ${pack.goal}\nاجمع البيانات دي، سؤال أو اتنين في المرة: ${pack.collect.join('؛ ')}.\n` +
-      'لما البيانات تكمل لخّصها للعميل واسأله يأكد. متقولش إن الحجز أو الطلب اتأكد. بعد ما يأكد اكتب فقط: [HANDOVER] عشان الفريق يكمل.',
+      'لما البيانات تكمل لخّصها للعميل واسأله يأكد. متقولش إن الحجز أو الطلب اتأكد. بعد ما يأكد اكتب السطر ده بس من غير أي كلام تاني، والفريق يكمل:\n' + ORDER_FORMAT,
   ];
   if (custom || key !== 'general') lines.push(`مجال المتجر: ${custom || pack.label}`);
   if (instructions) lines.push(`قواعد التاجر:\n${instructions}`);

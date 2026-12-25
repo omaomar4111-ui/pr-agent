@@ -11,6 +11,8 @@ type OrderRow = {
   created_at: string;
   customer_name?: string | null;
   phone?: string | null;
+  address?: string | null;
+  conversation_id?: string | null;
   product?: string | null;
   quantity?: number | null;
   customers?: { name?: string | null; phone?: string | null } | null;
@@ -35,7 +37,7 @@ export async function GET() {
 
     const { data, error } = await supabaseAdmin
       .from('orders')
-      .select('id, status, total_amount, payment_method, items, created_at, customer_name, phone, product, quantity, customers(name, phone)')
+      .select('id, status, total_amount, payment_method, items, created_at, customer_name, phone, address, conversation_id, product, quantity, customers(name, phone)')
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(500);
@@ -58,15 +60,19 @@ export async function GET() {
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const live = orders.filter((o) => o.status !== 'cancelled');
+    // A new chat order is not a sale until the merchant confirms it.
+    const sold = orders.filter((o) => ['confirmed', 'verified', 'dispatched', 'delivered'].includes(o.status ?? ''));
     const sum = (rows: OrderRow[]) => rows.reduce((a, o) => a + (Number(o.total_amount) || 0), 0);
-    const pending = orders.filter((o) => o.status === 'pending_payment' || o.status === 'pending' || o.status === 'new');
+    const pending = orders.filter((o) => o.status === 'pending_payment' || o.status === 'pending' || o.status === 'new' || o.status === 'needs_review');
     const instapayPending = orders.filter((o) => o.status === 'pending_payment' && o.payment_method === 'INSTAPAY');
 
     const toCard = (o: OrderRow) => ({
       id: o.id,
-      customer: o.customers?.name || o.customer_name || '',
-      phone: o.customers?.phone || o.phone || '',
+      // What the customer said in the chat beats the visitor record ("زائر الموقع").
+      customer: o.customer_name || o.customers?.name || '',
+      phone: o.phone || o.customers?.phone || '',
+      details: o.address ?? '',
+      conversationId: o.conversation_id ?? null,
       items: itemsSummary(o.items) || (o.product ? `${o.product} × ${o.quantity ?? 1}` : ''),
       total: Number(o.total_amount) || 0,
       status: o.status || 'new',
@@ -79,8 +85,8 @@ export async function GET() {
       success: true,
       slug: (tenant?.slug as string | undefined) ?? null,
       stats: {
-        todayRevenue: sum(live.filter((o) => new Date(o.created_at).getTime() >= startOfDay)),
-        monthlyRevenue: sum(live.filter((o) => new Date(o.created_at).getTime() >= startOfMonth)),
+        todayRevenue: sum(sold.filter((o) => new Date(o.created_at).getTime() >= startOfDay)),
+        monthlyRevenue: sum(sold.filter((o) => new Date(o.created_at).getTime() >= startOfMonth)),
         totalOrders: orders.length,
         pendingOrders: pending.length,
         instapayPending: instapayPending.length,

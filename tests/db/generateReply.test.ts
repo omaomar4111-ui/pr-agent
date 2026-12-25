@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createGenerateReply, HANDOFF_TEXT } from '@/lib/ai/generateReply';
+import { createGenerateReply, HANDOFF_TEXT, ORDER_TEXT } from '@/lib/ai/generateReply';
 
 type Row = Record<string, any>;
 
@@ -96,6 +96,25 @@ describe('generateReply', () => {
     const { gen, release } = make({ llm: vi.fn(async () => '[HANDOVER]') });
     expect(await gen('c1', 'm1')).toEqual({ status: 'handoff' });
     expect(release).toHaveBeenCalled();
+  });
+
+  const ORDER = '[ORDER]{"name":"سارة","items":[{"name":"بيتزا","quantity":1}],"details":""}[/ORDER]';
+  it('a confirmed order is saved once and a person takes over', async () => {
+    const saveOrder = vi.fn(async () => {});
+    const { gen, fx } = make({ llm: vi.fn(async () => ORDER), saveOrder });
+    expect(await gen('c1', 'm1')).toEqual({ status: 'handoff' });
+    await gen('c1', 'm1');
+    expect(saveOrder).toHaveBeenCalledTimes(1);
+    expect(saveOrder).toHaveBeenCalledWith('t1', 'c1', 'm1', expect.objectContaining({ name: 'سارة' }));
+    expect(fx.outbound.map((o) => o.content)).toEqual([ORDER_TEXT]);
+  });
+  it('an order that could not be saved, or read, still reaches a person and never shows the raw text', async () => {
+    const failing = make({ llm: vi.fn(async () => ORDER), saveOrder: vi.fn(async () => { throw new Error('db'); }) });
+    expect(await failing.gen('c1', 'm1')).toEqual({ status: 'handoff' });
+    expect(failing.fx.outbound.map((o) => o.content)).toEqual([HANDOFF_TEXT]);
+    const broken = make({ llm: vi.fn(async () => '[ORDER]{بايظ'), saveOrder: vi.fn() });
+    expect(await broken.gen('c1', 'm1')).toEqual({ status: 'handoff' });
+    expect(broken.fx.outbound.map((o) => o.content)).toEqual([HANDOFF_TEXT]);
   });
 
   it('enqueue RPC error => credits released and error rethrown', async () => {
