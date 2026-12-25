@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseClient';
 import { reserveCredits, commitCredits, releaseCredits } from '@/lib/creditLedger';
+import { receiptMimeType } from '@/lib/payments/receiptImage';
+import { isUuid, readJson } from '@/lib/apiAuth';
 import { requireTenant } from '@/lib/auth/requireTenant';
 import { verifyPayment, type OcrResult, type DbClient } from '@/lib/payments/verifyPayment';
 
@@ -51,9 +53,8 @@ export async function POST(req: NextRequest) {
   try {
     const ctx = await requireTenant();
     if (!ctx) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    const body = await req.json();
-    const { imageBase64, mimeType = 'image/jpeg', orderId, action } = body;
-    if (!orderId || typeof orderId !== 'string') return NextResponse.json({ error: 'orderId is required' }, { status: 400 });
+    const { imageBase64, orderId, action } = (await readJson(req)) ?? {};
+    if (!isUuid(orderId)) return NextResponse.json({ error: 'orderId is required' }, { status: 400 });
 
     if (action === 'approve') {
       if (ctx.role === 'viewer') return NextResponse.json({ error: 'forbidden' }, { status: 403 });
@@ -70,6 +71,9 @@ export async function POST(req: NextRequest) {
     if (!imageBase64 || typeof imageBase64 !== 'string') {
       return NextResponse.json({ error: 'imageBase64 or action is required' }, { status: 400 });
     }
+
+    const mimeType = receiptMimeType(imageBase64);
+    if (!mimeType) return NextResponse.json({ error: 'invalid_image' }, { status: 400 });
 
     const result = await verifyPayment(
       {

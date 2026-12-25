@@ -12,14 +12,19 @@ export function matchProduct(products: ProductRow[], name: string): ProductRow |
     ?? null;
 }
 
+const MAX_QTY = 100;
+
 /** Prices come only from the tenant's products table; any unknown item makes the order needs_review. */
 export function priceItems(products: ProductRow[], items: DraftItem[]) {
+  let unusual = false;
   const priced: PricedItem[] = items.map((it) => {
     const p = matchProduct(products, it.name);
-    const qty = Math.max(1, Math.floor(Number(it.quantity) || 1));
+    const asked = Math.floor(Number(it.quantity) || 1);
+    const qty = Math.min(MAX_QTY, Math.max(1, asked));
+    if (asked !== qty) unusual = true;
     return { ...it, quantity: qty, productId: p?.id ?? null, unitPrice: p ? Number(p.price) : 0, known: !!p };
   });
-  const needsReview = priced.length === 0 || priced.some((i) => !i.known);
+  const needsReview = unusual || priced.length === 0 || priced.some((i) => !i.known);
   const total = priced.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   return { items: priced, total, needsReview };
 }

@@ -29,6 +29,8 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - Isolated copy (real Postgres, PostgREST, GoTrue; fake AI and email), 2 CPU cores: 92/92 functional checks, 500 simultaneous visitors with no failed request, 1000 with 16 failed opens and no lost or unanswered message. Not measured on Vercel or Supabase free plans.
 - Fixed: login audit entries, input validation, duplicate conversations (migration 20270101_open_conversation), orders reported saved when not, phone inbox, hydration errors. Store caps now 200 new visitors and 2000 messages a day.
 
+- 2026-12-25 hardening pass: client roles read-only (20270102), response headers, receipt checks, quantity limits, prompt rules. Applied on dev; the future production DB needs every migration.
+
 ## Run lock
 RUN LOCK: none
 

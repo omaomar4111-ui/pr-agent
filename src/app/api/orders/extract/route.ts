@@ -175,8 +175,8 @@ ${textToAnalyze}
       needs_review: priced.needsReview
     });
 
-  } catch (error: unknown) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, error: 'internal_error' }, { status: 500 });
   }
 }
 

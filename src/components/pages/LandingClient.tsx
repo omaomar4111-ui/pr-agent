@@ -20,7 +20,7 @@ export default function LandingClient() {
 
   // Widget generator state
   const [copiedWidget, setCopiedWidget] = useState(false);
-  const widgetCode = `<script src="https://pr-agent.vercel.app/widget.js" data-tenant="your-store-id" async></script>`;
+  const widgetCode = `<script src="https://pr-agent.vercel.app/widget.js" data-store="كود-محلك" async></script>`;
 
   const copyWidget = () => {
     navigator.clipboard.writeText(widgetCode);

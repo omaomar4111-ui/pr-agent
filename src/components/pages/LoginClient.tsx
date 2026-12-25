@@ -24,8 +24,8 @@ export default function LoginClient() {
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) {
-      setErrorMsg('يرجى إدخال بريد إلكتروني صحيح');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg(email.includes('@') ? 'الإيميل مش مظبوط، راجعه تاني. مثال: name@gmail.com' : 'الإيميل ناقص علامة @. مثال: name@gmail.com');
       return;
     }
 
@@ -145,7 +145,7 @@ export default function LoginClient() {
         </div>
 
         {errorMsg && (
-          <div className="bg-rose-950/60 border border-rose-800 text-rose-300 text-xs p-3 rounded-xl text-center">
+          <div role="alert" className="bg-rose-950/60 border border-rose-800 text-rose-300 text-xs p-3 rounded-xl text-center">
             {errorMsg}
           </div>
         )}
@@ -157,18 +157,19 @@ export default function LoginClient() {
         )}
 
         {step === 'email' ? (
-          <form onSubmit={handleSendOtp} className="space-y-4 text-xs">
+          <form onSubmit={handleSendOtp} noValidate className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="text-slate-300 font-bold block">البريد الإلكتروني للعمل / المتجر</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-500 absolute right-3.5 top-3" />
                 <input 
-                  type="email" 
-                  required
+                  type="email"
+                  autoComplete="email"
+                  dir="ltr"
                   placeholder="name@store.com"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pr-10 pl-4 py-2.5 text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 text-xs"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pr-10 pl-4 py-2.5 text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 text-base md:text-xs"
                 />
               </div>
             </div>
