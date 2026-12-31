@@ -33,7 +33,7 @@ M3 hardening. Done on main: M2-T01..T04, M1-T11, M1-T13, M3-T02. Total ~25/39.
 - 2026-12-25 noon: merchant pages redirect to login without a session; product edit/delete; assistant settings with web chat switch; contact form really saves; public pages list only working features; due replies retried from page polling (no cron). Open: a paid plan does not raise max_active_contacts (billing, needs Omar); orders are not created from the inbox yet.
 
 ## Run lock
-RUN LOCK: 2026-12-31T01:09Z
+RUN LOCK: none
 
 ## Open PRs
 #22 closed. #35 M4-T02 MERGED 2026-12-25 (owner metrics at /admin/metrics).
@@ -56,19 +56,5 @@ Next run: (M5-T01 MERGED 12-23 by Omar request), prod Supabase project (needs Om
 none yet
 
 ## Last run
-2026-12-31 00:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report due on first run after 03:00 Cairo.
-2026-12-30 10:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report already sent 12-30.
-2026-12-30 04:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report already sent 12-30.
-2026-12-30 01:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report sent 12-30.
-2026-12-29 18:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report already sent 12-29.
-2026-12-29 04:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report already sent 12-29.
-2026-12-29 03:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report sent 12-29.
-2026-12-28 19:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403).
-2026-12-28 13:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report already sent 12-28.
-2026-12-28 07:10Z idle run (no runs 12-26 15:09 to 12-28 09:09 Cairo, machine was down): errors 24h none, 0 dead outbox, 0 failed login-mail in 24h (last 12-25 12:07Z), no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report sent 12-28.
-2026-12-26 13:10Z idle run: errors 24h none, 0 dead outbox, 0 failed login-mail in 24h (last 12-25 12:07Z), no open PRs, no unblocked task. Site check blocked by proxy (403).
-2026-12-26 03:10Z idle run: errors 24h unchanged (1 llm timeout, 1 mail EAUTH, both 12-25), 0 dead outbox, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report sent 12-26.
-2026-12-25 22:10Z idle run: errors 24h unchanged (1 llm timeout 13:07Z, 1 mail EAUTH 12:07Z; 4 failed login-mail audits all before 13Z, none since), 0 dead outbox, no open PRs, no unblocked task. Site check blocked by cloud proxy (403).
-2026-12-25 04:10Z: Omar marked #35 ready; ran its 6 SQL checks on dev (read only, all valid, all zeros: no data in last 7 days); CI+Vercel green; squash-merged #35 (M4-T02, /admin/metrics owner only). Not compared on non-zero data yet.
-2026-12-25 ~08:10 Cairo: #35 M4-T02 reviewed, verified columns/FK on dev (read-only SQL, 7-day data all zero so 0=0), CI+Vercel green, clean -> squash-merged (admin-only, no migration). Nothing else unblocked (M5-T03 needs Omar direction, M1-T14 needs OpenWA host, M3-T04 needs private repo). Immediate merge message sent; daily report already sent 03:10.
-2026-12-24: #26 app_errors apply timed out on Supabase prompt 3x (later applied by Omar). Earlier history: see git log.
+2026-12-31 01:10Z: errors 24h none, 0 dead outbox, 0 failed login-mail 24h, no open PRs, no unblocked task. Site check blocked by proxy (403). Daily report sent 12-31 (03:10 Cairo).
+2026-12-30 and earlier: idle runs, same result; see git log.
